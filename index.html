@@ -198,6 +198,37 @@
                                 <input type="text" id="photo-tags" placeholder="Fútbol, Domingo, Cancha 2..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
                             </div>
                         </div>
+
+                        <!-- Barra de progreso para subida masiva -->
+                        <div id="upload-progress-container" class="hidden space-y-2 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                            <div class="flex justify-between text-xs font-semibold">
+                                <span id="upload-progress-text" class="text-slate-300">Procesando foto 1 de 1...</span>
+                                <span id="upload-progress-percent" class="text-orange-400">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden">
+                                <div id="upload-progress-bar" class="bg-orange-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-upload" class="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20">
+                            <span>Procesar y Publicar Fotos</span>
+                        </button>
+                    </form>
+
+                    <!-- Gestor de Fotos Publicadas (Con botón de borrar individual) -->
+                    <div class="mt-8 pt-6 border-t border-slate-800">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xl sport-font text-white flex items-center gap-2">
+                                <span class="w-2 h-5 bg-slate-500 rounded-full"></span>
+                                Fotos Publicadas en Tienda (<span id="admin-photo-count">0</span>)
+                            </h3>
+                        </div>
+                        <div id="admin-photos-list" class="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-96 overflow-y-auto pr-1">
+                            <!-- Se llena dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Columna Derecha: Configuración de Precios y Urgencia -->
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit space-y-6">
                     <div>
@@ -240,17 +271,17 @@
         </div>
     </main>
 
-    <!-- Footer discreto con acceso oculto al Admin -->
-    <footer class="bg-slate-950 border-t border-slate-900 py-6 mt-auto">
+    <!-- Footer con espacio inferior extra (pb-24) para que el badge de Netlify no tape el botón -->
+    <footer class="bg-slate-950 border-t border-slate-900 pt-6 pb-24 mt-auto">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
             <p>© 2026 TuRePlay Colombia. Todos los derechos reservados.</p>
-            <button onclick="navigateTo('admin')" class="text-slate-600 hover:text-slate-400 transition-colors">
+            <button onclick="navigateTo('admin')" class="text-slate-400 hover:text-orange-400 font-medium px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 transition-colors">
                 Acceso Fotógrafo
             </button>
         </div>
     </footer>
 
-    <!-- Carrito Lateral -->
+    <!-- Carrito Lateral con margen inferior amplio (pb-20) para despejar el botón Continuar al Pago -->
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-slate-950 border-l border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
         <div class="p-6 border-b border-slate-800 flex justify-between items-center">
             <h2 class="text-2xl sport-font text-white">Tu Selección (<span id="cart-count-title">0</span>)</h2>
@@ -259,7 +290,7 @@
             </button>
         </div>
         <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-4"></div>
-        <div class="p-6 border-t border-slate-800 bg-slate-900/50 space-y-3">
+        <div class="p-6 pb-20 border-t border-slate-800 bg-slate-900/95 space-y-3">
             <div id="cart-discount-row" class="hidden flex justify-between items-center text-xs font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-3 py-2 rounded-lg">
                 <span>🎉 Ahorro Combo 3x aplicado:</span>
                 <span id="cart-savings">-$0 COP</span>
@@ -284,8 +315,8 @@
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 border border-orange-500/40 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-24 opacity-0 transition-all duration-300 z-50 text-sm font-medium"></div>
+    <!-- Toast Notification en la parte superior centrada para visibilidad total -->
+    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur border border-orange-500 text-white px-6 py-3.5 rounded-2xl shadow-2xl transform -translate-y-40 opacity-0 transition-all duration-300 z-[60] text-sm font-semibold text-center max-w-[90vw]"></div>
 
     <!-- ========================================== -->
     <!-- LÓGICA DE CONEXIÓN (SUPABASE + R2)         -->
@@ -317,7 +348,7 @@
                     secretAccessKey: CONFIG.R2_SECRET_ACCESS_KEY,
                     signatureVersion: 'v4',
                     region: 'auto',
-                    s3ForcePathStyle: true // Evita el error ERR_SSL_VERSION_OR_CIPHER_MISMATCH en Cloudflare R2
+                    s3ForcePathStyle: true
                 });
             }
         } catch (e) {
@@ -334,6 +365,31 @@
         const formatCOP = (amount) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
 
         // ==========================================
+        // NAVEGACIÓN ENTRE TIENDA Y ADMIN
+        // ==========================================
+        function navigateTo(view) {
+            const storeView = document.getElementById('view-store');
+            const adminView = document.getElementById('view-admin');
+            const btnBack = document.getElementById('btn-back-store');
+            const btnCart = document.getElementById('btn-cart');
+
+            if (view === 'admin') {
+                storeView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                btnBack.classList.remove('hidden');
+                btnCart.classList.add('hidden');
+                checkAdminSession();
+            } else {
+                adminView.classList.add('hidden');
+                storeView.classList.remove('hidden');
+                btnBack.classList.add('hidden');
+                btnCart.classList.remove('hidden');
+            }
+        }
+
+        if (window.location.hash === '#admin') navigateTo('admin');
+
+        // ==========================================
         // ESCUDO ANTI-CAPTURA Y PROTECCIÓN DE PANTALLA
         // ==========================================
         document.addEventListener('contextmenu', (e) => {
@@ -341,14 +397,12 @@
         });
 
         document.addEventListener('keydown', (e) => {
-            // Bloquear PrintScreen, Ctrl+S, Ctrl+P, Ctrl+U
             if (e.key === 'PrintScreen' || (e.ctrlKey && ['s', 'p', 'u'].includes(e.key.toLowerCase()))) {
                 e.preventDefault();
                 showToast("🛡️ Captura protegida. Compra la foto para descargarla en alta calidad sin marca de agua.");
             }
         });
 
-        // Difuminar galería si el usuario cambia de ventana o abre herramienta de recorte
         window.addEventListener('blur', () => {
             const grid = document.getElementById('gallery-grid');
             if (grid && !document.getElementById('view-store').classList.contains('hidden')) {
@@ -359,9 +413,6 @@
             const grid = document.getElementById('gallery-grid');
             if (grid) grid.classList.remove('privacy-blur');
         });
-        }
-
-        document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
 
         // ==========================================
         // 1. CARGA DE DATOS INICIAL (SUPABASE)
@@ -372,21 +423,25 @@
                 return;
             }
 
-            const { data: settings } = await supabaseClient.from('settings').select('*').eq('id', 1).single();
-            if (settings) {
-                photoPriceCOP = settings.photo_price_cop || 10000;
-                combo3PriceCOP = settings.combo_3_price_cop || 25000;
-                expireDays = settings.expire_days || 7;
+            try {
+                const { data: settings } = await supabaseClient.from('settings').select('*').eq('id', 1).single();
+                if (settings) {
+                    photoPriceCOP = settings.photo_price_cop || 10000;
+                    combo3PriceCOP = settings.combo_3_price_cop || 25000;
+                    expireDays = settings.expire_days || 7;
 
-                document.getElementById('setting-price').value = photoPriceCOP;
-                document.getElementById('setting-combo3').value = combo3PriceCOP;
-                document.getElementById('setting-expire-days').value = expireDays;
+                    document.getElementById('setting-price').value = photoPriceCOP;
+                    document.getElementById('setting-combo3').value = combo3PriceCOP;
+                    document.getElementById('setting-expire-days').value = expireDays;
 
-                if (settings.promo_text) {
-                    document.getElementById('setting-promo').value = settings.promo_text;
-                    document.getElementById('promo-text').textContent = settings.promo_text;
-                    document.getElementById('promo-banner').classList.remove('hidden');
+                    if (settings.promo_text) {
+                        document.getElementById('setting-promo').value = settings.promo_text;
+                        document.getElementById('promo-text').textContent = settings.promo_text;
+                        document.getElementById('promo-banner').classList.remove('hidden');
+                    }
                 }
+            } catch (err) {
+                console.warn("Aviso cargando settings:", err);
             }
 
             await loadPhotos();
@@ -412,11 +467,13 @@
             
             if (error) {
                 console.error("Error cargando fotos:", error);
+                showToast("❌ Error al cargar la galería");
                 return;
             }
-            // Filtrar automáticamente las fotos cuyo contador llegó a 0
+
             photos = (data || []).filter(p => !getExpirationText(p.created_at).expired);
             renderGallery();
+            renderAdminPhotos();
         }
 
         function renderGallery(filter = '') {
@@ -447,10 +504,8 @@
                 card.innerHTML = `
                     <div class="relative pt-[75%] bg-slate-950 overflow-hidden">
                         <img src="${photo.preview_url}" alt="${photo.athlete_name}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" draggable="false">
-                        <!-- Capa invisible protectora encima de la imagen -->
                         <div class="absolute inset-0 bg-transparent z-10" oncontextmenu="return false;"></div>
                         
-                        <!-- Contador de borrado automático -->
                         <div class="absolute top-3 left-3 z-20 bg-red-950/90 backdrop-blur text-red-300 font-semibold text-[11px] px-2.5 py-1 rounded-lg border border-red-500/40 flex items-center gap-1 shadow">
                             <span>⏳ ${expInfo.label}</span>
                         </div>
@@ -473,6 +528,138 @@
         }
 
         document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
+
+        // ==========================================
+        // 2. AUTENTICACIÓN, SUBIDA Y BORRADO (ADMIN)
+        // ==========================================
+        async function checkAdminSession() {
+            if (!supabaseClient) return;
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                renderAdminPhotos();
+            } else {
+                document.getElementById('admin-login-box').classList.remove('hidden');
+                document.getElementById('admin-dashboard').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            const btn = document.getElementById('btn-login');
+            const errBox = document.getElementById('login-error');
+
+            btn.disabled = true;
+            btn.textContent = 'Verificando...';
+            errBox.classList.add('hidden');
+
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            btn.disabled = false;
+            btn.textContent = 'Iniciar Sesión';
+
+            if (error) {
+                errBox.textContent = "Credenciales incorrectas. Verifica tu correo y contraseña.";
+                errBox.classList.remove('hidden');
+            } else {
+                checkAdminSession();
+                showToast("✅ ¡Bienvenido al panel de control!");
+            }
+        });
+
+        async function logoutAdmin() {
+            await supabaseClient.auth.signOut();
+            checkAdminSession();
+        }
+
+        // Vista previa de múltiples archivos seleccionados
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            selectedFiles = Array.from(e.target.files);
+            const grid = document.getElementById('preview-grid');
+            const placeholder = document.getElementById('upload-placeholder');
+            const badge = document.getElementById('selected-count-badge');
+
+            if (selectedFiles.length > 0) {
+                placeholder.classList.add('hidden');
+                grid.classList.remove('hidden');
+                grid.innerHTML = '';
+
+                selectedFiles.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = document.createElement('img');
+                        img.src = ev.target.result;
+                        img.className = "w-full h-20 object-cover rounded-lg border border-slate-700";
+                        grid.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                badge.textContent = `📸 ${selectedFiles.length} ${selectedFiles.length === 1 ? 'foto seleccionada' : 'fotos seleccionadas'} listas para procesar`;
+                badge.classList.remove('hidden');
+            }
+        });
+
+        // Renderizar cuadrícula de fotos en el Admin para poder borrarlas
+        function renderAdminPhotos() {
+            const list = document.getElementById('admin-photos-list');
+            const countSpan = document.getElementById('admin-photo-count');
+            if (!list) return;
+
+            countSpan.textContent = photos.length;
+            list.innerHTML = '';
+
+            if (photos.length === 0) {
+                list.innerHTML = `<p class="col-span-full text-slate-500 text-xs py-6 text-center">No hay fotos activas en la galería.</p>`;
+                return;
+            }
+
+            photos.forEach(photo => {
+                const item = document.createElement('div');
+                item.className = "bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col";
+                item.innerHTML = `
+                    <img src="${photo.preview_url}" class="w-full h-24 object-cover">
+                    <div class="p-2 flex flex-col gap-1.5">
+                        <p class="text-xs text-slate-300 font-medium truncate" title="${photo.athlete_name}">${photo.athlete_name}</p>
+                        <button type="button" onclick="deleteSinglePhoto('${photo.id}')" class="w-full bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/50 text-[11px] font-semibold py-1 rounded-lg transition-colors">
+                            🗑️ Borrar
+                        </button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        // Borrar una foto específica (de R2 + Supabase)
+        async function deleteSinglePhoto(photoId) {
+            const photo = photos.find(p => p.id === photoId);
+            if (!photo) return;
+
+            showToast("⏳ Eliminando foto de la tienda y la nube...");
+            try {
+                const prevKey = photo.preview_url.split('/').pop();
+                if (s3Client) {
+                    await s3Client.deleteObject({ Bucket: CONFIG.BUCKET_ORIGINALS, Key: photo.original_key }).promise();
+                    await s3Client.deleteObject({ Bucket: CONFIG.BUCKET_PREVIEWS, Key: prevKey }).promise();
+                }
+                const { error } = await supabaseClient.from('photos').delete().eq('id', photoId);
+                if (error) throw error;
+
+                // Quitarla también del carrito si estaba ahí
+                cart = cart.filter(c => c.id !== photoId);
+                updateCartUI();
+
+                showToast("🗑️ Foto eliminada correctamente");
+                await loadPhotos();
+            } catch (err) {
+                console.error("Error borrando foto:", err);
+                showToast("❌ Error al borrar: " + err.message);
+            }
+        }
+
+        // Subida masiva
         document.getElementById('upload-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (selectedFiles.length === 0 || !s3Client) return;
@@ -504,10 +691,8 @@
                     const originalKey = `orig_${timestamp}_${cleanName}`;
                     const previewKey = `prev_${timestamp}_${cleanName}.jpg`;
 
-                    // 1. Generar versión con marca de agua
                     const watermarkedBlob = await generateWatermarkedBlob(file);
 
-                    // 2. Subir Original a Bucket Privado
                     await s3Client.putObject({
                         Bucket: CONFIG.BUCKET_ORIGINALS,
                         Key: originalKey,
@@ -515,7 +700,6 @@
                         ContentType: file.type
                     }).promise();
 
-                    // 3. Subir Preview a Bucket Público
                     await s3Client.putObject({
                         Bucket: CONFIG.BUCKET_PREVIEWS,
                         Key: previewKey,
@@ -525,7 +709,6 @@
 
                     const publicPreviewUrl = `${CONFIG.R2_PUBLIC_PREVIEWS_URL.replace(/\/$/, '')}/${previewKey}`;
 
-                    // 4. Guardar registro en Supabase
                     const { error } = await supabaseClient.from('photos').insert([{
                         athlete_name: athleteName,
                         tags: tags,
@@ -539,7 +722,6 @@
                 progressBar.style.width = '100%';
                 progressPercent.textContent = '100%';
 
-                // Resetear formulario
                 document.getElementById('upload-form').reset();
                 document.getElementById('preview-grid').classList.add('hidden');
                 document.getElementById('preview-grid').innerHTML = '';
@@ -562,24 +744,6 @@
             }
         });
 
-        // Guardar Configuración
-        document.getElementById('settings-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const newPrice = parseInt(document.getElementById('setting-price').value);
-            const newPromo = document.getElementById('setting-promo').value.trim();
-
-            const { error } = await supabaseClient.from('settings').update({
-                photo_price_cop: newPrice,
-                promo_text: newPromo
-            }).eq('id', 1);
-
-            if (!error) {
-                photoPriceCOP = newPrice;
-                showToast("✅ Precios actualizados en toda la tienda");
-                renderGallery();
-            }
-        });
-
         // ==========================================
         // MARCA DE AGUA EN MALLA REPETIDA (ANTI-IA)
         // ==========================================
@@ -589,7 +753,6 @@
                 reader.onload = (e) => {
                     const img = new Image();
                     img.onload = () => {
-                        // Resolución vista previa optimizada (650px max) para evitar uso comercial sin pago
                         const MAX_SIZE = 650;
                         let w = img.width, h = img.height;
                         if (w > h && w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; }
@@ -601,7 +764,6 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
-                        // Malla diagonal repetida por toda la foto
                         ctx.save();
                         ctx.rotate(-Math.PI / 5);
                         const fontSize = Math.max(18, Math.floor(w / 16));
@@ -613,7 +775,6 @@
 
                         for (let x = -w; x < w * 2; x += stepX) {
                             for (let y = -h; y < h * 2; y += stepY) {
-                                // Alternar sombra oscura y texto claro para que la IA no pueda reconstruir el fondo
                                 ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
                                 ctx.fillText('TuRePlay', x + 2, y + 2);
                                 ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
@@ -629,6 +790,7 @@
                 reader.readAsDataURL(file);
             });
         }
+
         // Guardar Configuración
         document.getElementById('settings-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -699,19 +861,16 @@
             if (!event) return;
             const btn = event.currentTarget;
             
-            // 1. Vibración del botón y vibración háptica en celular
             btn.classList.remove('animate-shake');
-            void btn.offsetWidth; // Reiniciar animación
+            void btn.offsetWidth;
             btn.classList.add('animate-shake');
             if (navigator.vibrate) navigator.vibrate(40);
 
-            // 2. Rebote del botón del carrito superior
             const cartBtn = document.getElementById('btn-cart');
             cartBtn.classList.remove('animate-cart-bounce');
             void cartBtn.offsetWidth;
             cartBtn.classList.add('animate-cart-bounce');
 
-            // 3. Crear texto +1 flotante en las coordenadas del clic
             const rect = btn.getBoundingClientRect();
             const plusOne = document.createElement('div');
             plusOne.className = 'plus-one-anim';
@@ -796,7 +955,6 @@
                 itemsContainer.appendChild(div);
             });
 
-            // Aplicar cálculo automático de Combos 3x
             const { finalTotal, savings } = calculateCartTotals(cart.length);
             if (savings > 0) {
                 savingsEl.textContent = `-${formatCOP(savings)}`;
@@ -879,8 +1037,8 @@
         function showToast(msg) {
             const t = document.getElementById('toast');
             t.textContent = msg;
-            t.classList.remove('translate-y-24', 'opacity-0');
-            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+            t.classList.remove('-translate-y-40', 'opacity-0');
+            setTimeout(() => t.classList.add('-translate-y-40', 'opacity-0'), 3000);
         }
 
         initApp();
