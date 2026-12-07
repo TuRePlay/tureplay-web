@@ -57,14 +57,16 @@
 
         /* Escudo anti-captura al perder foco */
         .privacy-blur { filter: blur(18px) brightness(0.4); transition: filter 0.15s ease; }
+
+        /* Malla de marca de agua en vivo (protege fotos nuevas y anteriores en galería y pantalla completa) */
+        .live-watermark-mesh {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='110' viewBox='0 0 170 110'%3E%3Cg transform='rotate(-26 85 55)'%3E%3Ctext x='12' y='32' fill='rgba(255,255,255,0.26)' stroke='rgba(0,0,0,0.35)' stroke-width='0.6' font-family='sans-serif' font-weight='800' font-size='14'%3ETuRePlay%3C/text%3E%3Ctext x='88' y='78' fill='rgba(249,115,22,0.28)' stroke='rgba(0,0,0,0.35)' stroke-width='0.6' font-family='sans-serif' font-weight='800' font-size='14'%3ETuRePlay%3C/text%3E%3Cline x1='0' y1='0' x2='170' y2='110' stroke='rgba(255,255,255,0.08)' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
+            background-repeat: repeat;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-orange-500 selection:text-white">
-
-    <!-- Banner Promocional (Dinámico desde Supabase) -->
-    <div id="promo-banner" class="hidden bg-gradient-to-r from-orange-600 to-amber-600 text-white text-center py-2 px-4 text-sm font-semibold tracking-wide">
-        <span id="promo-text"></span>
-    </div>
 
     <!-- Navbar -->
     <nav class="bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
@@ -104,6 +106,12 @@
                 <span class="text-orange-500 font-bold text-xs uppercase tracking-widest mb-1 block">Fotografía Deportiva Profesional</span>
                 <h1 class="text-4xl sm:text-5xl sport-font text-white leading-none">Revive Tu Mejor Jugada</h1>
                 <p class="text-slate-400 text-sm sm:text-base mt-2">Busca tu nombre, número o equipo, selecciona tus fotos y recíbelas al instante en alta resolución.</p>
+                
+                <!-- Aviso de Descuento Sutil y Elegante integrado en la cabecera -->
+                <div id="promo-banner" class="hidden mt-3.5 inline-flex items-center gap-2 bg-orange-500/10 border border-orange-500/30 text-orange-300 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium">
+                    <span class="text-orange-400">🏷️</span>
+                    <span id="promo-text"></span>
+                </div>
             </div>
             <div class="w-full md:w-96 relative">
                 <input type="text" id="search-input" placeholder="Buscar jugador, equipo, fecha..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all shadow-inner">
@@ -133,6 +141,13 @@
                 <span id="album-detail-badge" class="bg-red-950/90 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-500/40"></span>
             </div>
             <div id="album-photos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            
+            <!-- Botón discreto al final del álbum para volver sin hacer scroll hacia arriba -->
+            <div class="pt-4 flex justify-center">
+                <button onclick="goBackFromAlbum()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-sm font-semibold transition-colors flex items-center gap-2">
+                    ← Volver a todos los Álbumes
+                </button>
+            </div>
         </div>
 
         <!-- Empty State -->
@@ -347,7 +362,7 @@
 
         <div class="relative flex-grow flex items-center justify-center my-4 overflow-hidden select-none">
             <img id="lightbox-img" src="" class="max-h-[72vh] max-w-full object-contain rounded-xl shadow-2xl pointer-events-none" draggable="false">
-            <div class="absolute inset-0 z-10" oncontextmenu="return false;"></div>
+            <div class="absolute inset-0 z-10 live-watermark-mesh" oncontextmenu="return false;"></div>
         </div>
 
         <div class="max-w-md mx-auto w-full pb-12 sm:pb-4">
@@ -425,6 +440,19 @@
         }
 
         if (window.location.hash === '#admin') navigateTo('admin');
+
+        // Manejo del botón "Atrás" del celular / navegador para volver a los álbumes sin salir de la página
+        window.addEventListener('popstate', (event) => {
+            const lightbox = document.getElementById('lightbox-modal');
+            if (lightbox && !lightbox.classList.contains('hidden')) {
+                lightbox.classList.add('hidden');
+                document.getElementById('lightbox-img').src = '';
+                return;
+            }
+            if (currentOpenAlbum) {
+                closeAlbum(true);
+            }
+        });
 
         // Protección anti-captura: desenfocar galería si la ventana pierde el foco
         window.addEventListener('blur', () => {
@@ -634,7 +662,7 @@
                 card.innerHTML = `
                     <div onclick="openLightbox('${photo.id}')" class="cursor-zoom-in relative pt-[75%] bg-slate-950 overflow-hidden">
                         <img src="${photo.preview_url}" alt="${photo.athlete_name}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" draggable="false">
-                        <div class="absolute inset-0 bg-transparent z-10" oncontextmenu="return false;"></div>
+                        <div class="absolute inset-0 z-10 live-watermark-mesh" oncontextmenu="return false;"></div>
                         
                         <div class="absolute top-3 right-3 z-20 bg-slate-950/80 backdrop-blur text-slate-200 p-1.5 rounded-lg border border-slate-700/80 opacity-85 group-hover:opacity-100">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
@@ -654,12 +682,29 @@
                 albumGrid.appendChild(card);
             });
 
+            // Registrar estado en el historial para que el botón "Atrás" del celular regrese a los álbumes
+            if (!history.state || history.state.album !== albumName) {
+                history.pushState({ album: albumName }, '', `#album-${encodeURIComponent(albumName)}`);
+            }
+
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function closeAlbum() {
+        function goBackFromAlbum() {
+            if (history.state && history.state.album) {
+                history.back();
+            } else {
+                closeAlbum(true);
+            }
+        }
+
+        function closeAlbum(skipHistory = false) {
             currentOpenAlbum = null;
             document.getElementById('search-input').value = '';
+            if (!skipHistory && history.state && history.state.album) {
+                history.back();
+                return;
+            }
             renderGallery();
         }
 
@@ -676,10 +721,15 @@
                 addToCart(photo.id, e);
             };
 
+            history.pushState({ album: currentOpenAlbum, lightbox: photoId }, '', window.location.href);
             document.getElementById('lightbox-modal').classList.remove('hidden');
         }
 
         function closeLightbox() {
+            if (history.state && history.state.lightbox) {
+                history.back();
+                return;
+            }
             document.getElementById('lightbox-modal').classList.add('hidden');
             document.getElementById('lightbox-img').src = '';
         }
