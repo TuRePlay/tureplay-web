@@ -120,6 +120,21 @@
         <!-- Gallery Grid -->
         <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
 
+        <!-- Vista Interna de Álbum Abierto -->
+        <div id="album-detail-view" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900/80 p-5 rounded-2xl border border-slate-800">
+                <div>
+                    <button onclick="closeAlbum()" class="text-orange-400 hover:text-orange-300 text-sm font-semibold flex items-center gap-1.5 mb-1 transition-colors">
+                        ← Volver a todos los Álbumes
+                    </button>
+                    <h2 id="album-detail-title" class="text-3xl sm:text-4xl sport-font text-white leading-none">Nombre del Álbum</h2>
+                    <p id="album-detail-meta" class="text-slate-400 text-xs mt-1"></p>
+                </div>
+                <span id="album-detail-badge" class="bg-red-950/90 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-500/40"></span>
+            </div>
+            <div id="album-photos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+
         <!-- Empty State -->
         <div id="empty-gallery" class="hidden flex flex-col items-center justify-center py-20 text-center bg-slate-900/40 rounded-2xl border border-slate-800">
             <svg class="w-16 h-16 text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -318,8 +333,31 @@
     <!-- Toast Notification en la parte superior centrada para visibilidad total -->
     <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur border border-orange-500 text-white px-6 py-3.5 rounded-2xl shadow-2xl transform -translate-y-40 opacity-0 transition-all duration-300 z-[60] text-sm font-semibold text-center max-w-[90vw]"></div>
 
-    <!-- ========================================== -->
-    <!-- LÓGICA DE CONEXIÓN (SUPABASE + R2)         -->
+    <!-- Visor Lightbox Pantalla Completa (Con protección anti-descarga) -->
+    <div id="lightbox-modal" class="fixed inset-0 z-[70] hidden bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6">
+        <div class="flex justify-between items-center max-w-6xl mx-auto w-full">
+            <div>
+                <h3 id="lightbox-title" class="text-2xl sport-font text-white leading-none"></h3>
+                <p id="lightbox-price" class="text-orange-400 text-sm font-bold"></p>
+            </div>
+            <button onclick="closeLightbox()" class="bg-slate-800/80 hover:bg-slate-700 text-white p-2.5 rounded-xl transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <div class="relative flex-grow flex items-center justify-center my-4 overflow-hidden select-none">
+            <img id="lightbox-img" src="" class="max-h-[72vh] max-w-full object-contain rounded-xl shadow-2xl pointer-events-none" draggable="false">
+            <div class="absolute inset-0 z-10" oncontextmenu="return false;"></div>
+        </div>
+
+        <div class="max-w-md mx-auto w-full pb-12 sm:pb-4">
+            <button id="lightbox-add-btn" class="w-full bg-orange-600 hover:bg-orange-500 active:scale-95 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                <span>Agregar esta Foto al Carrito</span>
+            </button>
+        </div>
+    </div>
+
     <!-- ========================================== -->
     <script>
         // ⚠️ PEGA AQUÍ TUS LLAVES REALES ⚠️
@@ -361,12 +399,11 @@
         let combo3PriceCOP = 25000;
         let expireDays = 7;
         let selectedFiles = [];
+        let currentOpenAlbum = null;
 
         const formatCOP = (amount) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
 
-        // ==========================================
-        // NAVEGACIÓN ENTRE TIENDA Y ADMIN
-        // ==========================================
+        // Navegación entre Tienda y Admin
         function navigateTo(view) {
             const storeView = document.getElementById('view-store');
             const adminView = document.getElementById('view-admin');
@@ -389,30 +426,42 @@
 
         if (window.location.hash === '#admin') navigateTo('admin');
 
-        // ==========================================
-        // ESCUDO ANTI-CAPTURA Y PROTECCIÓN DE PANTALLA
-        // ==========================================
-        document.addEventListener('contextmenu', (e) => {
-            if (e.target.tagName === 'IMG') e.preventDefault();
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'PrintScreen' || (e.ctrlKey && ['s', 'p', 'u'].includes(e.key.toLowerCase()))) {
-                e.preventDefault();
-                showToast("🛡️ Captura protegida. Compra la foto para descargarla en alta calidad sin marca de agua.");
-            }
-        });
-
+        // Protección anti-captura: desenfocar galería si la ventana pierde el foco
         window.addEventListener('blur', () => {
-            const grid = document.getElementById('gallery-grid');
-            if (grid && !document.getElementById('view-store').classList.contains('hidden')) {
-                grid.classList.add('privacy-blur');
+            const storeView = document.getElementById('view-store');
+            const lightbox = document.getElementById('lightbox-modal');
+            if (storeView && !storeView.classList.contains('hidden')) {
+                storeView.classList.add('privacy-blur');
+            }
+            if (lightbox && !lightbox.classList.contains('hidden')) {
+                lightbox.classList.add('privacy-blur');
             }
         });
         window.addEventListener('focus', () => {
-            const grid = document.getElementById('gallery-grid');
-            if (grid) grid.classList.remove('privacy-blur');
+            const storeView = document.getElementById('view-store');
+            const lightbox = document.getElementById('lightbox-modal');
+            if (storeView) storeView.classList.remove('privacy-blur');
+            if (lightbox) lightbox.classList.remove('privacy-blur');
         });
+
+        // Bloqueo de atajos de captura e impresión
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'PrintScreen' || (e.ctrlKey && (e.key === 's' || e.key === 'p' || e.key === 'u'))) {
+                e.preventDefault();
+                showToast("🛡️ Contenido protegido por TuRePlay");
+            }
+        });
+
+        // Calcular tiempo restante antes del borrado automático
+        function getExpirationText(createdAt) {
+            const created = new Date(createdAt).getTime();
+            const expiresAt = created + (expireDays * 24 * 60 * 60 * 1000);
+            const diff = expiresAt - Date.now();
+            if (diff <= 0) return { expired: true, label: 'Expirada' };
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            return { expired: false, label: `Expira en ${days}d ${hours}h` };
+        }
 
         // ==========================================
         // 1. CARGA DE DATOS INICIAL (SUPABASE)
@@ -423,42 +472,24 @@
                 return;
             }
 
-            try {
-                const { data: settings } = await supabaseClient.from('settings').select('*').eq('id', 1).single();
-                if (settings) {
-                    photoPriceCOP = settings.photo_price_cop || 10000;
-                    combo3PriceCOP = settings.combo_3_price_cop || 25000;
-                    expireDays = settings.expire_days || 7;
+            const { data: settings } = await supabaseClient.from('settings').select('*').eq('id', 1).single();
+            if (settings) {
+                photoPriceCOP = settings.photo_price_cop || 10000;
+                combo3PriceCOP = settings.combo_3_price_cop || 25000;
+                expireDays = settings.expire_days || 7;
 
-                    document.getElementById('setting-price').value = photoPriceCOP;
-                    document.getElementById('setting-combo3').value = combo3PriceCOP;
-                    document.getElementById('setting-expire-days').value = expireDays;
+                document.getElementById('setting-price').value = photoPriceCOP;
+                document.getElementById('setting-combo3').value = combo3PriceCOP;
+                document.getElementById('setting-expire-days').value = expireDays;
 
-                    if (settings.promo_text) {
-                        document.getElementById('setting-promo').value = settings.promo_text;
-                        document.getElementById('promo-text').textContent = settings.promo_text;
-                        document.getElementById('promo-banner').classList.remove('hidden');
-                    }
+                if (settings.promo_text) {
+                    document.getElementById('setting-promo').value = settings.promo_text;
+                    document.getElementById('promo-text').textContent = settings.promo_text;
+                    document.getElementById('promo-banner').classList.remove('hidden');
                 }
-            } catch (err) {
-                console.warn("Aviso cargando settings:", err);
             }
 
             await loadPhotos();
-        }
-
-        function getExpirationText(createdAt) {
-            const created = new Date(createdAt).getTime();
-            const expiresAt = created + (expireDays * 24 * 60 * 60 * 1000);
-            const diff = expiresAt - Date.now();
-            if (diff <= 0) return { expired: true, label: 'Expirada' };
-
-            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-            return {
-                expired: false,
-                label: days > 0 ? `Expira en ${days}d ${hours}h` : `¡Últimas ${hours}h!`
-            };
         }
 
         async function loadPhotos() {
@@ -467,18 +498,25 @@
             
             if (error) {
                 console.error("Error cargando fotos:", error);
-                showToast("❌ Error al cargar la galería");
                 return;
             }
 
             photos = (data || []).filter(p => !getExpirationText(p.created_at).expired);
-            renderGallery();
+            if (currentOpenAlbum) {
+                openAlbum(currentOpenAlbum);
+            } else {
+                renderGallery();
+            }
             renderAdminPhotos();
         }
 
         function renderGallery(filter = '') {
             const grid = document.getElementById('gallery-grid');
+            const albumDetail = document.getElementById('album-detail-view');
             const empty = document.getElementById('empty-gallery');
+            
+            currentOpenAlbum = null;
+            albumDetail.classList.add('hidden');
             grid.innerHTML = '';
 
             const filtered = photos.filter(p => 
@@ -495,36 +533,155 @@
             empty.classList.add('hidden');
             grid.classList.remove('hidden');
 
+            // Agrupar fotos en Álbumes / Carpetas por su nombre de evento/deportista
+            const albumsMap = {};
             filtered.forEach(photo => {
-                const tagsHtml = photo.tags ? photo.tags.split(',').map(t => `<span class="bg-slate-950 text-slate-400 text-xs px-2.5 py-1 rounded-md border border-slate-800">${t.trim()}</span>`).join('') : '';
-                const expInfo = getExpirationText(photo.created_at);
-                
+                const key = photo.athlete_name.trim();
+                if (!albumsMap[key]) {
+                    albumsMap[key] = {
+                        name: key,
+                        photos: [],
+                        tags: photo.tags || '',
+                        newestDate: photo.created_at
+                    };
+                }
+                albumsMap[key].photos.push(photo);
+            });
+
+            Object.values(albumsMap).forEach(album => {
+                const count = album.photos.length;
+                const expInfo = getExpirationText(album.newestDate);
+                const tagsHtml = album.tags ? album.tags.split(',').slice(0, 3).map(t => `<span class="bg-slate-950 text-slate-400 text-[11px] px-2 py-0.5 rounded border border-slate-800">${t.trim()}</span>`).join('') : '';
+
+                // Collage de portada (1 foto grande si hay pocas, o cuadrícula de hasta 3 fotos como carpeta)
+                let coverHtml = '';
+                if (count === 1) {
+                    coverHtml = `<img src="${album.photos[0].preview_url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" draggable="false">`;
+                } else if (count === 2) {
+                    coverHtml = `
+                        <div class="grid grid-cols-2 gap-0.5 w-full h-full">
+                            <img src="${album.photos[0].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
+                            <img src="${album.photos[1].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
+                        </div>`;
+                } else {
+                    coverHtml = `
+                        <div class="grid grid-cols-3 gap-0.5 w-full h-full">
+                            <img src="${album.photos[0].preview_url}" class="col-span-2 w-full h-full object-cover pointer-events-none" draggable="false">
+                            <div class="grid grid-rows-2 gap-0.5 h-full">
+                                <img src="${album.photos[1].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
+                                <img src="${album.photos[2].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
+                            </div>
+                        </div>`;
+                }
+
                 const card = document.createElement('div');
-                card.className = "bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-orange-500/40 transition-all shadow-lg group";
+                card.onclick = () => openAlbum(album.name);
+                card.className = "cursor-pointer bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-orange-500 transition-all shadow-lg group relative";
                 card.innerHTML = `
-                    <div class="relative pt-[75%] bg-slate-950 overflow-hidden">
+                    <div class="relative pt-[68%] bg-slate-950 overflow-hidden">
+                        <div class="absolute inset-0">${coverHtml}</div>
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-slate-950/30 z-10" oncontextmenu="return false;"></div>
+                        
+                        <div class="absolute top-3 left-3 z-20 bg-red-950/90 backdrop-blur text-red-300 font-semibold text-[11px] px-2.5 py-1 rounded-lg border border-red-500/40">
+                            ⏳ ${expInfo.label}
+                        </div>
+
+                        <div class="absolute top-3 right-3 z-20 bg-slate-950/90 backdrop-blur text-white font-bold text-xs px-3 py-1 rounded-lg border border-slate-700 flex items-center gap-1.5">
+                            📁 ${count} ${count === 1 ? 'foto' : 'fotos'}
+                        </div>
+
+                        <div class="absolute bottom-3 left-4 right-4 z-20 flex justify-between items-end">
+                            <h3 class="text-2xl sm:text-3xl sport-font text-white leading-none drop-shadow">${album.name}</h3>
+                        </div>
+                    </div>
+                    <div class="p-4 flex items-center justify-between gap-2 bg-slate-900">
+                        <div class="flex flex-wrap gap-1 overflow-hidden">${tagsHtml}</div>
+                        <span class="text-xs font-bold text-orange-400 group-hover:translate-x-1 transition-transform whitespace-nowrap">
+                            Abrir Álbum →
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function openAlbum(albumName) {
+            currentOpenAlbum = albumName;
+            const grid = document.getElementById('gallery-grid');
+            const albumDetail = document.getElementById('album-detail-view');
+            const albumGrid = document.getElementById('album-photos-grid');
+            const empty = document.getElementById('empty-gallery');
+
+            const albumPhotos = photos.filter(p => p.athlete_name.trim() === albumName);
+            if (albumPhotos.length === 0) {
+                closeAlbum();
+                return;
+            }
+
+            grid.classList.add('hidden');
+            empty.classList.add('hidden');
+            albumDetail.classList.remove('hidden');
+
+            const expInfo = getExpirationText(albumPhotos[0].created_at);
+            document.getElementById('album-detail-title').textContent = albumName;
+            document.getElementById('album-detail-meta').textContent = `${albumPhotos.length} ${albumPhotos.length === 1 ? 'fotografía disponible' : 'fotografías disponibles'} • Toca una foto para ampliarla`;
+            document.getElementById('album-detail-badge').textContent = `⏳ ${expInfo.label}`;
+
+            albumGrid.innerHTML = '';
+            albumPhotos.forEach(photo => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-orange-500/50 transition-all shadow-lg group";
+                card.innerHTML = `
+                    <div onclick="openLightbox('${photo.id}')" class="cursor-zoom-in relative pt-[75%] bg-slate-950 overflow-hidden">
                         <img src="${photo.preview_url}" alt="${photo.athlete_name}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" draggable="false">
                         <div class="absolute inset-0 bg-transparent z-10" oncontextmenu="return false;"></div>
                         
-                        <div class="absolute top-3 left-3 z-20 bg-red-950/90 backdrop-blur text-red-300 font-semibold text-[11px] px-2.5 py-1 rounded-lg border border-red-500/40 flex items-center gap-1 shadow">
-                            <span>⏳ ${expInfo.label}</span>
+                        <div class="absolute top-3 right-3 z-20 bg-slate-950/80 backdrop-blur text-slate-200 p-1.5 rounded-lg border border-slate-700/80 opacity-85 group-hover:opacity-100">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
                         </div>
 
                         <div class="absolute bottom-3 right-3 z-20 bg-slate-950/90 backdrop-blur text-orange-400 font-bold text-sm px-3 py-1 rounded-lg border border-orange-500/30">
                             ${formatCOP(photoPriceCOP)}
                         </div>
                     </div>
-                    <div class="p-5 flex flex-col flex-grow">
-                        <h3 class="text-2xl sport-font text-white truncate">${photo.athlete_name}</h3>
-                        <div class="flex flex-wrap gap-1.5 mt-2 mb-5">${tagsHtml}</div>
-                        <button onclick="addToCart('${photo.id}', event)" class="mt-auto w-full bg-slate-800 hover:bg-orange-600 active:scale-95 text-white font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
+                    <div class="p-4 flex flex-col flex-grow">
+                        <button onclick="addToCart('${photo.id}', event)" class="w-full bg-slate-800 hover:bg-orange-600 active:scale-95 text-white font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                             Agregar al Carrito
                         </button>
                     </div>
                 `;
-                grid.appendChild(card);
+                albumGrid.appendChild(card);
             });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function closeAlbum() {
+            currentOpenAlbum = null;
+            document.getElementById('search-input').value = '';
+            renderGallery();
+        }
+
+        function openLightbox(photoId) {
+            const photo = photos.find(p => p.id === photoId);
+            if (!photo) return;
+
+            document.getElementById('lightbox-title').textContent = photo.athlete_name;
+            document.getElementById('lightbox-price').textContent = `${formatCOP(photoPriceCOP)} (Alta Resolución Sin Marca de Agua)`;
+            document.getElementById('lightbox-img').src = photo.preview_url;
+
+            const addBtn = document.getElementById('lightbox-add-btn');
+            addBtn.onclick = (e) => {
+                addToCart(photo.id, e);
+            };
+
+            document.getElementById('lightbox-modal').classList.remove('hidden');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox-modal').classList.add('hidden');
+            document.getElementById('lightbox-img').src = '';
         }
 
         document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
@@ -764,21 +921,51 @@
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
 
+                        // 1. Malla diagonal cruzada sutil (rompe reconstrucción de IA)
+                        ctx.save();
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+                        ctx.lineWidth = 1;
+                        const gridGap = Math.max(38, Math.floor(w / 14));
+                        for (let i = -h; i < w + h; i += gridGap) {
+                            ctx.beginPath();
+                            ctx.moveTo(i, 0);
+                            ctx.lineTo(i + h, h);
+                            ctx.stroke();
+
+                            ctx.beginPath();
+                            ctx.moveTo(i + h, 0);
+                            ctx.lineTo(i, h);
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+
+                        // 2. Malla densa de texto "TuRePlay" con contrastes alternados
                         ctx.save();
                         ctx.rotate(-Math.PI / 5);
-                        const fontSize = Math.max(18, Math.floor(w / 16));
+                        const fontSize = Math.max(15, Math.floor(w / 20));
                         ctx.font = `bold ${fontSize}px sans-serif`;
                         ctx.textAlign = 'center';
 
-                        const stepX = fontSize * 6.5;
-                        const stepY = fontSize * 3.8;
+                        const stepX = fontSize * 5.2;
+                        const stepY = fontSize * 2.8;
 
-                        for (let x = -w; x < w * 2; x += stepX) {
-                            for (let y = -h; y < h * 2; y += stepY) {
-                                ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-                                ctx.fillText('TuRePlay', x + 2, y + 2);
-                                ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-                                ctx.fillText('TuRePlay', x, y);
+                        let rowIdx = 0;
+                        for (let y = -h; y < h * 2; y += stepY) {
+                            rowIdx++;
+                            const offsetX = (rowIdx % 2 === 0) ? stepX / 2 : 0;
+                            for (let x = -w; x < w * 2; x += stepX) {
+                                const posX = x + offsetX;
+                                // Sombra oscura fuerte
+                                ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+                                ctx.fillText('TuRePlay', posX + 1.5, y + 1.5);
+
+                                // Alternar contraste entre blanco y naranja marca
+                                if ((Math.abs(Math.floor(x / stepX)) + rowIdx) % 3 === 0) {
+                                    ctx.fillStyle = 'rgba(249, 115, 22, 0.42)';
+                                } else {
+                                    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+                                }
+                                ctx.fillText('TuRePlay', posX, y);
                             }
                         }
                         ctx.restore();
