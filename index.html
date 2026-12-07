@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
     <!-- Supabase JS -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- AWS SDK v3 for Cloudflare R2 (Browser Bundle) -->
+    <!-- AWS SDK for Cloudflare R2 -->
     <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1691.0.min.js"></script>
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #f8fafc; }
@@ -122,7 +122,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 p-6 rounded-2xl border border-slate-800">
                 <div>
                     <h1 class="text-3xl sport-font text-white">Centro de Mando TuRePlay</h1>
-                    <p class="text-slate-400 text-sm">Sube sesiones, ajusta precios en COP y revisa tus ventas.</p>
+                    <p class="text-slate-400 text-sm">Sube sesiones masivas, ajusta precios en COP y revisa tus ventas.</p>
                 </div>
                 <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 rounded-lg text-sm font-medium transition-colors">
                     Cerrar Sesión
@@ -130,36 +130,50 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <!-- Columna Izquierda: Subir Foto a R2 + Supabase -->
+                <!-- Columna Izquierda: Subir Fotos Masivamente a R2 + Supabase -->
                 <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6">
                     <h2 class="text-2xl sport-font text-white mb-4 flex items-center gap-2">
                         <span class="w-2 h-6 bg-orange-500 rounded-full"></span>
-                        Subir Nueva Fotografía
+                        Subida Masiva por Sesión / Paquete
                     </h2>
                     <form id="upload-form" class="space-y-5">
                         <div class="border-2 border-dashed border-slate-700 hover:border-orange-500 rounded-xl p-6 text-center cursor-pointer bg-slate-950/50 transition-colors relative" onclick="document.getElementById('file-input').click()">
-                            <input type="file" id="file-input" accept="image/*" class="hidden" required>
+                            <!-- Atributo 'multiple' activado para subir paquetes enteros -->
+                            <input type="file" id="file-input" accept="image/*" multiple class="hidden" required>
                             <div id="upload-placeholder">
                                 <svg class="w-12 h-12 text-slate-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                                <p class="text-sm text-slate-300 font-medium">Haz clic para seleccionar la foto original (Alta Resolución)</p>
-                                <p class="text-xs text-slate-500 mt-1">El sistema creará automáticamente la copia con marca de agua.</p>
+                                <p class="text-sm text-slate-300 font-medium">Haz clic para seleccionar 1 o varias fotos originales (Alta Resolución)</p>
+                                <p class="text-xs text-slate-500 mt-1">Puedes seleccionar toda la carpeta del entrenamiento a la vez.</p>
                             </div>
-                            <img id="preview-img" class="hidden max-h-64 mx-auto rounded-lg shadow-lg">
+                            <!-- Vista previa de cuadrícula para múltiples fotos -->
+                            <div id="preview-grid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto p-1"></div>
+                            <p id="selected-count-badge" class="hidden text-xs font-bold text-orange-400 mt-3"></p>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Deportista / Equipo *</label>
-                                <input type="text" id="photo-athlete" required placeholder="Ej: Camilo Vargas #12 - Sub20" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
+                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Deportista / Equipo / Evento *</label>
+                                <input type="text" id="photo-athlete" required placeholder="Ej: Camilo Vargas #12 o Torneo Sub20" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Etiquetas de Búsqueda</label>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Etiquetas de Búsqueda (Aplica al lote)</label>
                                 <input type="text" id="photo-tags" placeholder="Fútbol, Domingo, Cancha 2..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
                             </div>
                         </div>
 
+                        <!-- Barra de Progreso para subida masiva -->
+                        <div id="upload-progress-container" class="hidden space-y-1.5">
+                            <div class="flex justify-between text-xs text-slate-400">
+                                <span id="upload-progress-text">Procesando foto 1 de 10...</span>
+                                <span id="upload-progress-percent">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800">
+                                <div id="upload-progress-bar" class="bg-orange-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
                         <button type="submit" id="btn-upload" class="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20">
-                            <span>Procesar y Publicar Foto</span>
+                            <span>Procesar y Publicar Fotos</span>
                         </button>
                     </form>
                 </div>
@@ -235,19 +249,18 @@
     <!-- LÓGICA DE CONEXIÓN (SUPABASE + R2)         -->
     <!-- ========================================== -->
     <script>
-        // ⚠️ PEGA AQUÍ TUS LLAVES REALES ⚠️
+        // ⚠️ PEGA AQUÍ TUS LLAVES REALES (SIN /rest/v1/ EN SUPABASE_URL) ⚠️
         const CONFIG = {
             SUPABASE_URL: 'https://cwmbprdkpuxvbdqpsoqv.supabase.co',
             SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN3bWJwcmRrcHV4dmJkcXBzb3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDY5OTgsImV4cCI6MjExMjE4Mjk5OH0._g7EsPZyCZmIILD68RWNI4lqxCIhTVR6dXwnzZdBDIc',
-            R2_ENDPOINT: 'https://95f30ce33a0a6a870599260264ca1bd2.r2.cloudflarestorage.com', // Ej: https://xxxx.r2.cloudflarestorage.com
+            R2_ENDPOINT: 'https://pub-933fc9bd4dd24bfb8959220a5464abcb.r2.dev',
             R2_ACCESS_KEY_ID: 'a910addcff20e8706df05ca4c904101c',
             R2_SECRET_ACCESS_KEY: 'f0a7498840cf6d1cf4321192ecbb73935a69c985423c56539f333b73da34b78a',
-            R2_PUBLIC_PREVIEWS_URL: 'https://pub-933fc9bd4dd24bfb8959220a5464abcb.r2.dev', // Ej: https://pub-xxxx.r2.dev
+            R2_PUBLIC_PREVIEWS_URL: 'https://95f30ce33a0a6a870599260264ca1bd2.r2.cloudflarestorage.com',
             BUCKET_PREVIEWS: 'tureplay-previews',
             BUCKET_ORIGINALS: 'tureplay-originals'
         };
 
-        // Inicializar Clientes
         let supabaseClient = null;
         let s3Client = null;
 
@@ -268,16 +281,13 @@
             console.error("Error inicializando clientes:", e);
         }
 
-        // Estado Global
         let photos = [];
         let cart = [];
         let photoPriceCOP = 10000;
-        let selectedFile = null;
+        let selectedFiles = [];
 
-        // Formateador de Pesos Colombianos
         const formatCOP = (amount) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
 
-        // Navegación entre Tienda y Admin
         function navigateTo(view) {
             const storeView = document.getElementById('view-store');
             const adminView = document.getElementById('view-admin');
@@ -298,7 +308,6 @@
             }
         }
 
-        // Detectar si entran por URL #admin
         if (window.location.hash === '#admin') navigateTo('admin');
 
         // ==========================================
@@ -310,7 +319,6 @@
                 return;
             }
 
-            // Cargar Configuración (Precio y Promo)
             const { data: settings } = await supabaseClient.from('settings').select('*').eq('id', 1).single();
             if (settings) {
                 photoPriceCOP = settings.photo_price_cop || 10000;
@@ -322,7 +330,6 @@
                 }
             }
 
-            // Cargar Fotos
             await loadPhotos();
         }
 
@@ -385,7 +392,7 @@
         document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
 
         // ==========================================
-        // 2. AUTENTICACIÓN Y SUBIDA DE FOTOS (ADMIN)
+        // 2. AUTENTICACIÓN Y SUBIDA MASIVA (ADMIN)
         // ==========================================
         async function checkAdminSession() {
             if (!supabaseClient) return;
@@ -428,21 +435,34 @@
             checkAdminSession();
         }
 
-        // Vista previa al seleccionar archivo
+        // Vista previa múltiple al seleccionar archivos
         document.getElementById('file-input').addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                selectedFile = e.target.files[0];
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    document.getElementById('preview-img').src = ev.target.result;
-                    document.getElementById('preview-img').classList.remove('hidden');
-                    document.getElementById('upload-placeholder').classList.add('hidden');
-                };
-                reader.readAsDataURL(selectedFile);
+            selectedFiles = Array.from(e.target.files);
+            const grid = document.getElementById('preview-grid');
+            const placeholder = document.getElementById('upload-placeholder');
+            const countBadge = document.getElementById('selected-count-badge');
+
+            if (selectedFiles.length > 0) {
+                placeholder.classList.add('hidden');
+                grid.classList.remove('hidden');
+                grid.innerHTML = '';
+
+                selectedFiles.forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img = document.createElement('img');
+                        img.src = ev.target.result;
+                        img.className = "w-full h-20 object-cover rounded-lg border border-slate-700";
+                        grid.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                countBadge.textContent = `📸 ${selectedFiles.length} ${selectedFiles.length === 1 ? 'foto seleccionada' : 'fotos seleccionadas'} listas para procesar`;
+                countBadge.classList.remove('hidden');
             }
         });
 
-        // Función mágica: Crea la versión con marca de agua en Canvas
         function generateWatermarkedBlob(file) {
             return new Promise((resolve) => {
                 const reader = new FileReader();
@@ -480,74 +500,97 @@
             });
         }
 
-        // Subir Original + Preview a Cloudflare R2 y guardar en Supabase
+        // Subir Lote Completo a Cloudflare R2 y guardar en Supabase
         document.getElementById('upload-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!selectedFile || !s3Client) return;
+            if (selectedFiles.length === 0 || !s3Client) return;
 
             const btn = document.getElementById('btn-upload');
             const athleteName = document.getElementById('photo-athlete').value.trim();
             const tags = document.getElementById('photo-tags').value.trim();
+            
+            const progressContainer = document.getElementById('upload-progress-container');
+            const progressText = document.getElementById('upload-progress-text');
+            const progressPercent = document.getElementById('upload-progress-percent');
+            const progressBar = document.getElementById('upload-progress-bar');
 
             btn.disabled = true;
-            btn.innerHTML = `<div class="loader"></div> <span>Subiendo a Bóveda R2...</span>`;
+            progressContainer.classList.remove('hidden');
 
             try {
-                const timestamp = Date.now();
-                const cleanName = selectedFile.name.replace(/[^a-zA-Z0-9.]/g, '_');
-                const originalKey = `orig_${timestamp}_${cleanName}`;
-                const previewKey = `prev_${timestamp}_${cleanName}.jpg`;
+                const total = selectedFiles.length;
 
-                // 1. Generar versión con marca de agua
-                const watermarkedBlob = await generateWatermarkedBlob(selectedFile);
+                for (let i = 0; i < total; i++) {
+                    const file = selectedFiles[i];
+                    const percent = Math.round(((i) / total) * 100);
+                    progressText.textContent = `Procesando foto ${i + 1} de ${total}...`;
+                    progressPercent.textContent = `${percent}%`;
+                    progressBar.style.width = `${percent}%`;
 
-                // 2. Subir Original a Bucket Privado (tureplay-originals)
-                await s3Client.putObject({
-                    Bucket: CONFIG.BUCKET_ORIGINALS,
-                    Key: originalKey,
-                    Body: selectedFile,
-                    ContentType: selectedFile.type
-                }).promise();
+                    const timestamp = Date.now() + i;
+                    const cleanName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
+                    const originalKey = `orig_${timestamp}_${cleanName}`;
+                    const previewKey = `prev_${timestamp}_${cleanName}.jpg`;
 
-                // 3. Subir Preview a Bucket Público (tureplay-previews)
-                await s3Client.putObject({
-                    Bucket: CONFIG.BUCKET_PREVIEWS,
-                    Key: previewKey,
-                    Body: watermarkedBlob,
-                    ContentType: 'image/jpeg'
-                }).promise();
+                    // 1. Generar versión con marca de agua
+                    const watermarkedBlob = await generateWatermarkedBlob(file);
 
-                const publicPreviewUrl = `${CONFIG.R2_PUBLIC_PREVIEWS_URL.replace(/\/$/, '')}/${previewKey}`;
+                    // 2. Subir Original a Bucket Privado
+                    await s3Client.putObject({
+                        Bucket: CONFIG.BUCKET_ORIGINALS,
+                        Key: originalKey,
+                        Body: file,
+                        ContentType: file.type
+                    }).promise();
 
-                // 4. Guardar registro en Supabase
-                const { error } = await supabaseClient.from('photos').insert([{
-                    athlete_name: athleteName,
-                    tags: tags,
-                    preview_url: publicPreviewUrl,
-                    original_key: originalKey
-                }]);
+                    // 3. Subir Preview a Bucket Público
+                    await s3Client.putObject({
+                        Bucket: CONFIG.BUCKET_PREVIEWS,
+                        Key: previewKey,
+                        Body: watermarkedBlob,
+                        ContentType: 'image/jpeg'
+                    }).promise();
 
-                if (error) throw error;
+                    const publicPreviewUrl = `${CONFIG.R2_PUBLIC_PREVIEWS_URL.replace(/\/$/, '')}/${previewKey}`;
+
+                    // 4. Guardar registro en Supabase
+                    const { error } = await supabaseClient.from('photos').insert([{
+                        athlete_name: athleteName,
+                        tags: tags,
+                        preview_url: publicPreviewUrl,
+                        original_key: originalKey
+                    }]);
+
+                    if (error) throw error;
+                }
+
+                progressBar.style.width = '100%';
+                progressPercent.textContent = '100%';
 
                 // Resetear formulario
                 document.getElementById('upload-form').reset();
-                document.getElementById('preview-img').classList.add('hidden');
+                document.getElementById('preview-grid').classList.add('hidden');
+                document.getElementById('preview-grid').innerHTML = '';
+                document.getElementById('selected-count-badge').classList.add('hidden');
                 document.getElementById('upload-placeholder').classList.remove('hidden');
-                selectedFile = null;
+                selectedFiles = [];
                 
-                showToast("✅ ¡Foto publicada con éxito!");
+                showToast(`✅ ¡${total} ${total === 1 ? 'foto publicada' : 'fotos publicadas'} con éxito!`);
                 await loadPhotos();
 
             } catch (err) {
-                console.error("Error subiendo archivo:", err);
-                alert("Error al subir la foto: " + err.message);
+                console.error("Error subiendo archivos:", err);
+                alert("Error al subir: " + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<span>Procesar y Publicar Foto</span>`;
+                setTimeout(() => {
+                    progressContainer.classList.add('hidden');
+                    progressBar.style.width = '0%';
+                }, 1500);
             }
         });
 
-        // Guardar Configuración (Precio y Promo)
+        // Guardar Configuración
         document.getElementById('settings-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const newPrice = parseInt(document.getElementById('setting-price').value);
@@ -667,7 +710,6 @@
 
             document.getElementById('modal-body').innerHTML = `<div class="py-10 text-center"><div class="loader mx-auto mb-3"></div><p class="text-slate-300">Registrando pedido en Supabase...</p></div>`;
 
-            // Guardar orden real en Supabase
             const { error } = await supabaseClient.from('orders').insert([{
                 customer_name: name,
                 customer_email: email,
@@ -703,7 +745,6 @@
             setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
         }
 
-        // Arrancar
         initApp();
     </script>
 </body>
