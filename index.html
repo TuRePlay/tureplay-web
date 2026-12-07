@@ -249,14 +249,14 @@
     <!-- LÓGICA DE CONEXIÓN (SUPABASE + R2)         -->
     <!-- ========================================== -->
     <script>
-        // ⚠️ PEGA AQUÍ TUS LLAVES REALES (SIN /rest/v1/ EN SUPABASE_URL) ⚠️
+        // ⚠️ PEGA AQUÍ TUS LLAVES REALES ⚠️
         const CONFIG = {
             SUPABASE_URL: 'https://cwmbprdkpuxvbdqpsoqv.supabase.co',
             SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN3bWJwcmRrcHV4dmJkcXBzb3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDY5OTgsImV4cCI6MjExMjE4Mjk5OH0._g7EsPZyCZmIILD68RWNI4lqxCIhTVR6dXwnzZdBDIc',
-            R2_ENDPOINT: 'https://pub-933fc9bd4dd24bfb8959220a5464abcb.r2.dev',
+            R2_ENDPOINT: 'https://95f30ce33a0a6a870599260264ca1bd2.r2.cloudflarestorage.com',
             R2_ACCESS_KEY_ID: 'a910addcff20e8706df05ca4c904101c',
             R2_SECRET_ACCESS_KEY: 'f0a7498840cf6d1cf4321192ecbb73935a69c985423c56539f333b73da34b78a',
-            R2_PUBLIC_PREVIEWS_URL: 'https://95f30ce33a0a6a870599260264ca1bd2.r2.cloudflarestorage.com',
+            R2_PUBLIC_PREVIEWS_URL: 'https://pub-933fc9bd4dd24bfb8959220a5464abcb.r2.dev',
             BUCKET_PREVIEWS: 'tureplay-previews',
             BUCKET_ORIGINALS: 'tureplay-originals'
         };
@@ -274,7 +274,8 @@
                     accessKeyId: CONFIG.R2_ACCESS_KEY_ID,
                     secretAccessKey: CONFIG.R2_SECRET_ACCESS_KEY,
                     signatureVersion: 'v4',
-                    region: 'auto'
+                    region: 'auto',
+                    s3ForcePathStyle: true // Evita el error ERR_SSL_VERSION_OR_CIPHER_MISMATCH en Cloudflare R2
                 });
             }
         } catch (e) {
@@ -580,7 +581,7 @@
 
             } catch (err) {
                 console.error("Error subiendo archivos:", err);
-                alert("Error al subir: " + err.message);
+                showToast("❌ Error al subir: " + err.message);
             } finally {
                 btn.disabled = false;
                 setTimeout(() => {
