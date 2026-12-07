@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TuRePlay - Fotografía Deportiva</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Supabase JS -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- AWS SDK v3 for Cloudflare R2 (Browser Bundle) -->
+    <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1691.0.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #f8fafc; }
+        h1, h2, h3, .sport-font { font-family: 'Teko', sans-serif; text-transform: uppercase; letter-spacing: 0.03em; }
+        .neon-text { text-shadow: 0 0 12px rgba(249, 115, 22, 0.7); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #f97316; border-radius: 4px; }
+        .loader { border: 3px solid #1e293b; border-left-color: #f97316; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-orange-500 selection:text-white">
+
+    <!-- Banner Promocional (Dinámico desde Supabase) -->
+    <div id="promo-banner" class="hidden bg-gradient-to-r from-orange-600 to-amber-600 text-white text-center py-2 px-4 text-sm font-semibold tracking-wide">
+        <span id="promo-text"></span>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <!-- Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer group" onclick="navigateTo('store')">
+                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center group-hover:bg-orange-500/20 transition-colors">
+                        <svg class="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <span class="text-3xl sm:text-4xl sport-font text-white">Tu<span class="text-orange-500 neon-text">RePlay</span></span>
+                </div>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-3">
+                    <button id="btn-back-store" onclick="navigateTo('store')" class="hidden px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-200 hover:bg-slate-700 transition-colors">
+                        ← Volver a la Tienda
+                    </button>
+                    
+                    <button id="btn-cart" onclick="toggleCart()" class="relative px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-orange-500/50 text-slate-200 hover:text-white transition-all flex items-center gap-2 shadow-lg">
+                        <svg class="w-5 h-5 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        <span class="hidden sm:inline text-sm font-semibold">Carrito</span>
+                        <span id="cart-badge" class="bg-orange-500 text-white text-xs font-bold rounded-full px-2 py-0.5 hidden">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- VISTA 1: TIENDA PÚBLICA (DEPORTISTAS)      -->
+    <!-- ========================================== -->
+    <main id="view-store" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <!-- Header & Search -->
+        <div class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-end gap-6 bg-slate-900/50 p-6 rounded-2xl border border-slate-800/80">
+            <div>
+                <span class="text-orange-500 font-bold text-xs uppercase tracking-widest mb-1 block">Fotografía Deportiva Profesional</span>
+                <h1 class="text-4xl sm:text-5xl sport-font text-white leading-none">Revive Tu Mejor Jugada</h1>
+                <p class="text-slate-400 text-sm sm:text-base mt-2">Busca tu nombre, número o equipo, selecciona tus fotos y recíbelas al instante en alta resolución.</p>
+            </div>
+            <div class="w-full md:w-96 relative">
+                <input type="text" id="search-input" placeholder="Buscar jugador, equipo, fecha..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-11 pr-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all shadow-inner">
+                <svg class="w-5 h-5 text-slate-500 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+        </div>
+
+        <!-- Loader -->
+        <div id="store-loader" class="flex flex-col items-center justify-center py-20">
+            <div class="loader w-10 h-10 mb-4"></div>
+            <p class="text-slate-400 text-sm">Cargando galería de eventos...</p>
+        </div>
+
+        <!-- Gallery Grid -->
+        <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
+
+        <!-- Empty State -->
+        <div id="empty-gallery" class="hidden flex flex-col items-center justify-center py-20 text-center bg-slate-900/40 rounded-2xl border border-slate-800">
+            <svg class="w-16 h-16 text-slate-600 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            <h3 class="text-2xl sport-font text-slate-300">Aún no hay fotos publicadas</h3>
+            <p class="text-slate-500 text-sm mt-1">Vuelve pronto para ver las capturas de los últimos entrenamientos.</p>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VISTA 2: PANEL ADMINISTRADOR (/admin)      -->
+    <!-- ========================================== -->
+    <main id="view-admin" class="hidden flex-grow max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- Login Box (Si no ha iniciado sesión) -->
+        <div id="admin-login-box" class="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl mt-10">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl sport-font text-white">Acceso Fotógrafo</h2>
+                <p class="text-slate-400 text-sm">Ingresa tus credenciales de TuRePlay</p>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Correo Electrónico</label>
+                    <input type="email" id="admin-email" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Contraseña</label>
+                    <input type="password" id="admin-password" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
+                </div>
+                <div id="login-error" class="hidden text-red-400 text-xs bg-red-950/50 border border-red-900 p-2.5 rounded"></div>
+                <button type="submit" id="btn-login" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 rounded-lg transition-colors">
+                    Iniciar Sesión
+                </button>
+            </form>
+        </div>
+
+        <!-- Admin Dashboard (Autenticado) -->
+        <div id="admin-dashboard" class="hidden space-y-8">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 p-6 rounded-2xl border border-slate-800">
+                <div>
+                    <h1 class="text-3xl sport-font text-white">Centro de Mando TuRePlay</h1>
+                    <p class="text-slate-400 text-sm">Sube sesiones, ajusta precios en COP y revisa tus ventas.</p>
+                </div>
+                <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 rounded-lg text-sm font-medium transition-colors">
+                    Cerrar Sesión
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Columna Izquierda: Subir Foto a R2 + Supabase -->
+                <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+                    <h2 class="text-2xl sport-font text-white mb-4 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-orange-500 rounded-full"></span>
+                        Subir Nueva Fotografía
+                    </h2>
+                    <form id="upload-form" class="space-y-5">
+                        <div class="border-2 border-dashed border-slate-700 hover:border-orange-500 rounded-xl p-6 text-center cursor-pointer bg-slate-950/50 transition-colors relative" onclick="document.getElementById('file-input').click()">
+                            <input type="file" id="file-input" accept="image/*" class="hidden" required>
+                            <div id="upload-placeholder">
+                                <svg class="w-12 h-12 text-slate-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                                <p class="text-sm text-slate-300 font-medium">Haz clic para seleccionar la foto original (Alta Resolución)</p>
+                                <p class="text-xs text-slate-500 mt-1">El sistema creará automáticamente la copia con marca de agua.</p>
+                            </div>
+                            <img id="preview-img" class="hidden max-h-64 mx-auto rounded-lg shadow-lg">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Deportista / Equipo *</label>
+                                <input type="text" id="photo-athlete" required placeholder="Ej: Camilo Vargas #12 - Sub20" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Etiquetas de Búsqueda</label>
+                                <input type="text" id="photo-tags" placeholder="Fútbol, Domingo, Cancha 2..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white focus:border-orange-500 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btn-upload" class="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-orange-600/20">
+                            <span>Procesar y Publicar Foto</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Columna Derecha: Configuración de Precios -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 h-fit">
+                    <h2 class="text-2xl sport-font text-white mb-4 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-amber-500 rounded-full"></span>
+                        Ajustes de Tienda
+                    </h2>
+                    <form id="settings-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Precio por Foto (COP $)</label>
+                            <input type="number" id="setting-price" required min="1000" step="500" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white font-bold text-lg focus:border-orange-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Banner Promocional (Opcional)</label>
+                            <input type="text" id="setting-promo" placeholder="Ej: ¡Combo 3 fotos por $25.000!" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-orange-500 focus:outline-none">
+                        </div>
+                        <button type="submit" id="btn-save-settings" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-semibold py-2.5 rounded-lg border border-slate-700 transition-colors">
+                            Guardar Configuración
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer discreto con acceso oculto al Admin -->
+    <footer class="bg-slate-950 border-t border-slate-900 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
+            <p>© 2026 TuRePlay Colombia. Todos los derechos reservados.</p>
+            <button onclick="navigateTo('admin')" class="text-slate-600 hover:text-slate-400 transition-colors">
+                Acceso Fotógrafo
+            </button>
+        </div>
+    </footer>
+
+    <!-- Carrito Lateral -->
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-slate-950 border-l border-slate-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+            <h2 class="text-2xl sport-font text-white">Tu Selección (<span id="cart-count-title">0</span>)</h2>
+            <button onclick="toggleCart()" class="text-slate-400 hover:text-white p-1">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-4"></div>
+        <div class="p-6 border-t border-slate-800 bg-slate-900/50">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-slate-400 font-medium">Total a Pagar:</span>
+                <span id="cart-total" class="text-3xl sport-font text-orange-500">$0 COP</span>
+            </div>
+            <button id="btn-checkout" onclick="openCheckoutModal()" class="w-full bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition-colors uppercase tracking-wider shadow-lg shadow-orange-600/20">
+                Continuar al Pago
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Checkout / Notificaciones -->
+    <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full relative shadow-2xl">
+            <button onclick="closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 border border-orange-500/40 text-white px-5 py-3 rounded-xl shadow-2xl transform translate-y-24 opacity-0 transition-all duration-300 z-50 text-sm font-medium"></div>
+
+    <!-- ========================================== -->
+    <!-- LÓGICA DE CONEXIÓN (SUPABASE + R2)         -->
+    <!-- ========================================== -->
+    <script>
+        // ⚠️ PEGA AQUÍ TUS LLAVES REALES ⚠️
+        const CONFIG = {
+            SUPABASE_URL: 'https://cwmbprdkpuxvbdqpsoqv.supabase.co/rest/v1/',
+            SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN3bWJwcmRrcHV4dmJkcXBzb3F2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDY5OTgsImV4cCI6MjExMjE4Mjk5OH0._g7EsPZyCZmIILD68RWNI4lqxCIhTVR6dXwnzZdBDIc',
+            R2_ENDPOINT: 'https://95f30ce33a0a6a870599260264ca1bd2.r2.cloudflarestorage.com', // Ej: https://xxxx.r2.cloudflarestorage.com
+            R2_ACCESS_KEY_ID: 'a910addcff20e8706df05ca4c904101c',
+            R2_SECRET_ACCESS_KEY: 'f0a7498840cf6d1cf4321192ecbb73935a69c985423c56539f333b73da34b78a',
+            R2_PUBLIC_PREVIEWS_URL: 'https://pub-933fc9bd4dd24bfb8959220a5464abcb.r2.dev', // Ej: https://pub-xxxx.r2.dev
+            BUCKET_PREVIEWS: 'tureplay-previews',
+            BUCKET_ORIGINALS: 'tureplay-originals'
+        };
+
+        // Inicializar Clientes
+        let supabaseClient = null;
+        let s3Client = null;
+
+        try {
+            if (CONFIG.SUPABASE_URL.startsWith('http')) {
+                supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+            }
+            if (CONFIG.R2_ENDPOINT.startsWith('http')) {
+                s3Client = new AWS.S3({
+                    endpoint: CONFIG.R2_ENDPOINT,
+                    accessKeyId: CONFIG.R2_ACCESS_KEY_ID,
+                    secretAccessKey: CONFIG.R2_SECRET_ACCESS_KEY,
+                    signatureVersion: 'v4',
+                    region: 'auto'
+                });
+            }
+        } catch (e) {
+            console.error("Error inicializando clientes:", e);
+        }
+
+        // Estado Global
+        let photos = [];
+        let cart = [];
+        let photoPriceCOP = 10000;
+        let selectedFile = null;
+
+        // Formateador de Pesos Colombianos
+        const formatCOP = (amount) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
+
+        // Navegación entre Tienda y Admin
+        function navigateTo(view) {
+            const storeView = document.getElementById('view-store');
+            const adminView = document.getElementById('view-admin');
+            const btnBack = document.getElementById('btn-back-store');
+            const btnCart = document.getElementById('btn-cart');
+
+            if (view === 'admin') {
+                storeView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                btnBack.classList.remove('hidden');
+                btnCart.classList.add('hidden');
+                checkAdminSession();
+            } else {
+                adminView.classList.add('hidden');
+                storeView.classList.remove('hidden');
+                btnBack.classList.add('hidden');
+                btnCart.classList.remove('hidden');
+            }
+        }
+
+        // Detectar si entran por URL #admin
+        if (window.location.hash === '#admin') navigateTo('admin');
+
+        // ==========================================
+        // 1. CARGA DE DATOS INICIAL (SUPABASE)
+        // ==========================================
+        async function initApp() {
+            if (!supabaseClient) {
+                document.getElementById('store-loader').innerHTML = `<p class="text-amber-400 bg-amber-950/40 border border-amber-800 p-4 rounded-xl">⚠️ Faltan configurar tus llaves de Supabase y Cloudflare en el código.</p>`;
+                return;
+            }
+
+            // Cargar Configuración (Precio y Promo)
+            const { data: settings } = await supabaseClient.from('settings').select('*').eq('id', 1).single();
+            if (settings) {
+                photoPriceCOP = settings.photo_price_cop || 10000;
+                document.getElementById('setting-price').value = photoPriceCOP;
+                if (settings.promo_text) {
+                    document.getElementById('setting-promo').value = settings.promo_text;
+                    document.getElementById('promo-text').textContent = settings.promo_text;
+                    document.getElementById('promo-banner').classList.remove('hidden');
+                }
+            }
+
+            // Cargar Fotos
+            await loadPhotos();
+        }
+
+        async function loadPhotos() {
+            const { data, error } = await supabaseClient.from('photos').select('*').order('created_at', { ascending: false });
+            document.getElementById('store-loader').classList.add('hidden');
+            
+            if (error) {
+                console.error("Error cargando fotos:", error);
+                return;
+            }
+            photos = data || [];
+            renderGallery();
+        }
+
+        function renderGallery(filter = '') {
+            const grid = document.getElementById('gallery-grid');
+            const empty = document.getElementById('empty-gallery');
+            grid.innerHTML = '';
+
+            const filtered = photos.filter(p => 
+                p.athlete_name.toLowerCase().includes(filter.toLowerCase()) || 
+                (p.tags && p.tags.toLowerCase().includes(filter.toLowerCase()))
+            );
+
+            if (filtered.length === 0) {
+                grid.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            filtered.forEach(photo => {
+                const tagsHtml = photo.tags ? photo.tags.split(',').map(t => `<span class="bg-slate-950 text-slate-400 text-xs px-2.5 py-1 rounded-md border border-slate-800">${t.trim()}</span>`).join('') : '';
+                
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col hover:border-orange-500/40 transition-all shadow-lg group";
+                card.innerHTML = `
+                    <div class="relative pt-[75%] bg-slate-950 overflow-hidden">
+                        <img src="${photo.preview_url}" alt="${photo.athlete_name}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" oncontextmenu="return false;" draggable="false">
+                        <div class="absolute bottom-3 right-3 bg-slate-950/90 backdrop-blur text-orange-400 font-bold text-sm px-3 py-1 rounded-lg border border-orange-500/30">
+                            ${formatCOP(photoPriceCOP)}
+                        </div>
+                    </div>
+                    <div class="p-5 flex flex-col flex-grow">
+                        <h3 class="text-2xl sport-font text-white truncate">${photo.athlete_name}</h3>
+                        <div class="flex flex-wrap gap-1.5 mt-2 mb-5">${tagsHtml}</div>
+                        <button onclick="addToCart('${photo.id}')" class="mt-auto w-full bg-slate-800 hover:bg-orange-600 text-white font-semibold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 text-sm">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                            Agregar al Carrito
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
+
+        // ==========================================
+        // 2. AUTENTICACIÓN Y SUBIDA DE FOTOS (ADMIN)
+        // ==========================================
+        async function checkAdminSession() {
+            if (!supabaseClient) return;
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+            } else {
+                document.getElementById('admin-login-box').classList.remove('hidden');
+                document.getElementById('admin-dashboard').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            const btn = document.getElementById('btn-login');
+            const errBox = document.getElementById('login-error');
+
+            btn.disabled = true;
+            btn.textContent = 'Verificando...';
+            errBox.classList.add('hidden');
+
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            btn.disabled = false;
+            btn.textContent = 'Iniciar Sesión';
+
+            if (error) {
+                errBox.textContent = "Credenciales incorrectas. Verifica tu correo y contraseña.";
+                errBox.classList.remove('hidden');
+            } else {
+                checkAdminSession();
+                showToast("¡Bienvenido al panel de control!");
+            }
+        });
+
+        async function logoutAdmin() {
+            await supabaseClient.auth.signOut();
+            checkAdminSession();
+        }
+
+        // Vista previa al seleccionar archivo
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                selectedFile = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    document.getElementById('preview-img').src = ev.target.result;
+                    document.getElementById('preview-img').classList.remove('hidden');
+                    document.getElementById('upload-placeholder').classList.add('hidden');
+                };
+                reader.readAsDataURL(selectedFile);
+            }
+        });
+
+        // Función mágica: Crea la versión con marca de agua en Canvas
+        function generateWatermarkedBlob(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const MAX_SIZE = 1000;
+                        let w = img.width, h = img.height;
+                        if (w > h && w > MAX_SIZE) { h *= MAX_SIZE / w; w = MAX_SIZE; }
+                        else if (h > MAX_SIZE) { w *= MAX_SIZE / h; h = MAX_SIZE; }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+
+                        // Estampar Marca de Agua TuRePlay
+                        ctx.save();
+                        ctx.translate(w / 2, h / 2);
+                        ctx.rotate(-Math.PI / 6);
+                        ctx.font = `bold ${Math.floor(w / 8)}px sans-serif`;
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                        ctx.textAlign = 'center';
+                        ctx.shadowColor = 'rgba(0,0,0,0.6)';
+                        ctx.shadowBlur = 8;
+                        ctx.fillText('TuRePlay', 0, 0);
+                        ctx.restore();
+
+                        canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.75);
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Subir Original + Preview a Cloudflare R2 y guardar en Supabase
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!selectedFile || !s3Client) return;
+
+            const btn = document.getElementById('btn-upload');
+            const athleteName = document.getElementById('photo-athlete').value.trim();
+            const tags = document.getElementById('photo-tags').value.trim();
+
+            btn.disabled = true;
+            btn.innerHTML = `<div class="loader"></div> <span>Subiendo a Bóveda R2...</span>`;
+
+            try {
+                const timestamp = Date.now();
+                const cleanName = selectedFile.name.replace(/[^a-zA-Z0-9.]/g, '_');
+                const originalKey = `orig_${timestamp}_${cleanName}`;
+                const previewKey = `prev_${timestamp}_${cleanName}.jpg`;
+
+                // 1. Generar versión con marca de agua
+                const watermarkedBlob = await generateWatermarkedBlob(selectedFile);
+
+                // 2. Subir Original a Bucket Privado (tureplay-originals)
+                await s3Client.putObject({
+                    Bucket: CONFIG.BUCKET_ORIGINALS,
+                    Key: originalKey,
+                    Body: selectedFile,
+                    ContentType: selectedFile.type
+                }).promise();
+
+                // 3. Subir Preview a Bucket Público (tureplay-previews)
+                await s3Client.putObject({
+                    Bucket: CONFIG.BUCKET_PREVIEWS,
+                    Key: previewKey,
+                    Body: watermarkedBlob,
+                    ContentType: 'image/jpeg'
+                }).promise();
+
+                const publicPreviewUrl = `${CONFIG.R2_PUBLIC_PREVIEWS_URL.replace(/\/$/, '')}/${previewKey}`;
+
+                // 4. Guardar registro en Supabase
+                const { error } = await supabaseClient.from('photos').insert([{
+                    athlete_name: athleteName,
+                    tags: tags,
+                    preview_url: publicPreviewUrl,
+                    original_key: originalKey
+                }]);
+
+                if (error) throw error;
+
+                // Resetear formulario
+                document.getElementById('upload-form').reset();
+                document.getElementById('preview-img').classList.add('hidden');
+                document.getElementById('upload-placeholder').classList.remove('hidden');
+                selectedFile = null;
+                
+                showToast("✅ ¡Foto publicada con éxito!");
+                await loadPhotos();
+
+            } catch (err) {
+                console.error("Error subiendo archivo:", err);
+                alert("Error al subir la foto: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<span>Procesar y Publicar Foto</span>`;
+            }
+        });
+
+        // Guardar Configuración (Precio y Promo)
+        document.getElementById('settings-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newPrice = parseInt(document.getElementById('setting-price').value);
+            const newPromo = document.getElementById('setting-promo').value.trim();
+
+            const { error } = await supabaseClient.from('settings').update({
+                photo_price_cop: newPrice,
+                promo_text: newPromo
+            }).eq('id', 1);
+
+            if (!error) {
+                photoPriceCOP = newPrice;
+                showToast("✅ Precios actualizados en toda la tienda");
+                renderGallery();
+            }
+        });
+
+        // ==========================================
+        // 3. CARRITO Y CHECKOUT
+        // ==========================================
+        function toggleCart() {
+            document.getElementById('cart-drawer').classList.toggle('translate-x-full');
+        }
+
+        function addToCart(photoId) {
+            const photo = photos.find(p => p.id === photoId);
+            if (!photo) return;
+            if (cart.some(item => item.id === photoId)) {
+                showToast("⚠️ Esta foto ya está en tu carrito");
+                return;
+            }
+            cart.push(photo);
+            updateCartUI();
+            showToast("📸 Foto agregada al carrito");
+        }
+
+        function removeFromCart(photoId) {
+            cart = cart.filter(item => item.id !== photoId);
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const badge = document.getElementById('cart-badge');
+            const itemsContainer = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total');
+            const countTitle = document.getElementById('cart-count-title');
+            const btnCheckout = document.getElementById('btn-checkout');
+
+            countTitle.textContent = cart.length;
+            if (cart.length > 0) {
+                badge.textContent = cart.length;
+                badge.classList.remove('hidden');
+                btnCheckout.disabled = false;
+            } else {
+                badge.classList.add('hidden');
+                btnCheckout.disabled = true;
+            }
+
+            itemsContainer.innerHTML = '';
+            if (cart.length === 0) {
+                itemsContainer.innerHTML = `<p class="text-slate-500 text-center py-10 text-sm">Tu carrito está vacío.</p>`;
+                totalEl.textContent = formatCOP(0);
+                return;
+            }
+
+            cart.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "flex items-center gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800";
+                div.innerHTML = `
+                    <img src="${item.preview_url}" class="w-16 h-16 rounded-lg object-cover bg-slate-950">
+                    <div class="flex-grow min-w-0">
+                        <h4 class="text-white text-sm font-semibold truncate">${item.athlete_name}</h4>
+                        <p class="text-orange-400 text-xs font-bold mt-0.5">${formatCOP(photoPriceCOP)}</p>
+                    </div>
+                    <button onclick="removeFromCart('${item.id}')" class="text-slate-500 hover:text-red-400 p-1.5">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                `;
+                itemsContainer.appendChild(div);
+            });
+
+            totalEl.textContent = formatCOP(cart.length * photoPriceCOP);
+        }
+
+        function openCheckoutModal() {
+            toggleCart();
+            const total = cart.length * photoPriceCOP;
+            document.getElementById('modal-body').innerHTML = `
+                <h3 class="text-3xl sport-font text-white mb-1">Finalizar Compra</h3>
+                <p class="text-slate-400 text-sm mb-5">Total a pagar: <strong class="text-orange-400">${formatCOP(total)}</strong> (${cart.length} fotos)</p>
+                
+                <form onsubmit="event.preventDefault(); simulateRealOrder();" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Tu Nombre Completo</label>
+                        <input type="text" id="buyer-name" required placeholder="Ej: Andrés Gómez" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-orange-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Correo donde recibirás las fotos sin marca de agua</label>
+                        <input type="email" id="buyer-email" required placeholder="tu@correo.com" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-orange-500 focus:outline-none">
+                    </div>
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs text-slate-400">
+                        💳 Próximo paso: Aquí conectaremos el botón oficial de <strong>ePayco / PSE / Daviplata</strong>. Por ahora puedes probar el registro de orden en tu base de datos.
+                    </div>
+                    <button type="submit" class="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 rounded-xl transition-colors">
+                        Simular Pago Aprobado
+                    </button>
+                </form>
+            `;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        async function simulateRealOrder() {
+            const name = document.getElementById('buyer-name').value;
+            const email = document.getElementById('buyer-email').value;
+            const total = cart.length * photoPriceCOP;
+            const photoIds = cart.map(c => c.id);
+
+            document.getElementById('modal-body').innerHTML = `<div class="py-10 text-center"><div class="loader mx-auto mb-3"></div><p class="text-slate-300">Registrando pedido en Supabase...</p></div>`;
+
+            // Guardar orden real en Supabase
+            const { error } = await supabaseClient.from('orders').insert([{
+                customer_name: name,
+                customer_email: email,
+                total_cop: total,
+                photo_ids: photoIds,
+                status: 'paid'
+            }]);
+
+            if (!error) {
+                cart = [];
+                updateCartUI();
+                document.getElementById('modal-body').innerHTML = `
+                    <div class="text-center py-6">
+                        <div class="w-14 h-14 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                        </div>
+                        <h3 class="text-3xl sport-font text-white mb-2">¡Orden Registrada!</h3>
+                        <p class="text-slate-400 text-sm mb-6">El pedido quedó guardado en tu tabla <code>orders</code> de Supabase a nombre de <strong>${name}</strong>.</p>
+                        <button onclick="closeModal()" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-lg font-semibold">Cerrar</button>
+                    </div>
+                `;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // Arrancar
+        initApp();
+    </script>
+</body>
+</html>
