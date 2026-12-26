@@ -94,33 +94,33 @@
     <!-- ========================================================== -->
     <!-- CAPAS PARALLAX EN TODA LA PANTALLA (FUERA DEL CUADRO HERO) -->
     <!-- ========================================================== -->
-    <div id="global-parallax" class="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none">
-        <!-- CAPA 0: Fondo vertical cancha + partículas (muy lento) -->
-        <div data-speed="0.08" class="parallax-layer absolute -inset-y-24 inset-x-0 bg-cover bg-center bg-no-repeat opacity-45"
+    <div id="global-parallax" class="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none">
+        <!-- CAPA 0: Fondo vertical cancha + partículas -->
+        <div data-speed="0.08" class="parallax-layer absolute -inset-y-24 inset-x-0 bg-cover bg-center bg-no-repeat opacity-75"
              style="background-image: url('bg cancha.jpg');"></div>
 
-        <!-- CAPA 1: Ciclista y tenista (plano lejano) -->
+        <!-- CAPA 1: Ciclista y tenista -->
         <img src="layer ciclistatenista.png" data-speed="0.18"
              class="parallax-layer absolute -left-8 top-[30%] w-64 sm:w-80 lg:w-[440px] opacity-25 mix-blend-screen"
              alt="">
 
-        <!-- CAPA 2: Atleta velocista (plano medio-alto) -->
+        <!-- CAPA 2: Atleta velocista -->
         <img src="layer-atleta.png" data-speed="0.30"
              class="parallax-layer absolute right-4 sm:right-16 top-[8%] w-56 sm:w-72 lg:w-96 opacity-35 mix-blend-screen"
              alt="">
 
-        <!-- CAPA 3: Basquetbolista (plano medio-izquierdo) -->
+        <!-- CAPA 3: Basquetbolista -->
         <img src="layer basket.png" data-speed="-0.15"
              class="parallax-layer hidden md:block absolute left-1/4 top-[42%] w-64 lg:w-80 opacity-30 mix-blend-screen"
              alt="">
 
-        <!-- CAPA 4: Futbolista (primer plano, el que más reacciona al scroll) -->
+        <!-- CAPA 4: Futbolista -->
         <img src="layer futbol.png" data-speed="0.45"
              class="parallax-layer absolute -right-12 top-[22%] w-72 sm:w-96 lg:w-[480px] opacity-55 mix-blend-screen"
              alt="">
 
-        <!-- Degradado oscuro suave para que el texto y las galerías siempre se lean perfecto -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/90"></div>
+        <!-- Degradado oscuro suave -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/85"></div>
     </div>
 
     <!-- Navbar -->
@@ -140,9 +140,10 @@
 
                 <!-- Acciones Derecha -->
                 <div class="flex items-center gap-3">
-                    <a href="#servicios-especiales" class="hidden md:inline-flex px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-yellow-400 hover:text-black hover:bg-yellow-400 border border-yellow-400/30 transition-all">
-                        Retablos & Sesiones
-                    </a>
+                    <a href="#servicios-especiales" class="inline-flex px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider text-yellow-400 hover:text-black hover:bg-yellow-400 border border-yellow-400/30 transition-all whitespace-nowrap">
+    <span class="sm:hidden">Retablos</span>
+    <span class="hidden sm:inline">Retablos & Sesiones</span>
+</a>
 
                     <button id="btn-back-store" onclick="navigateTo('store')" class="hidden px-4 py-2 rounded-lg text-sm font-medium bg-neutral-900 text-neutral-200 border border-neutral-700 hover:bg-neutral-800 transition-colors">
                         ← Volver a la Tienda
@@ -163,39 +164,39 @@
     <!-- ========================================== -->
     <main id="view-store" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-10">
 
-       <!-- CUADRO HERO CON EFECTO DE PARTÍCULAS -->
-        <section class="relative overflow-hidden rounded-3xl border border-neutral-800/80 bg-black/55 backdrop-blur-sm shadow-2xl min-h-[380px] lg:min-h-[440px] flex items-center">
+       <!-- PORTADA (HERO) CENTRADA Y COMPACTA -->
+        <section class="relative overflow-hidden rounded-3xl border border-neutral-800/80 bg-black/50 backdrop-blur-sm shadow-2xl py-10 px-5 sm:py-14 sm:px-10 text-center">
             <!-- Canvas de partículas dentro del cuadro -->
             <canvas id="hero-particles" class="absolute inset-0 w-full h-full pointer-events-none opacity-80"></canvas>
-            <!-- Sutil degradado interno -->
-            <div class="absolute inset-0 bg-gradient-to-r from-black/75 via-black/40 to-transparent pointer-events-none"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/60 pointer-events-none"></div>
 
-            <!-- CONTENIDO PRINCIPAL -->
-            <div class="relative z-10 w-full p-6 sm:p-10 lg:p-14 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8">
-                <div class="max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-[11px] font-bold uppercase tracking-widest mb-4">
-                        <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
-                        Multidisciplina • Alta Resolución • Entrega Inmediata
-                    </div>
-                    <h1 class="text-5xl sm:text-6xl lg:text-7xl sport-font text-white leading-[0.92]">
-                        Tu Momento En La Cancha,<br>
-                        <span class="text-yellow-400 accent-glow">Capturado Al Instante</span>
-                    </h1>
-                    <p class="text-neutral-300 text-sm sm:text-base mt-3 max-w-lg leading-relaxed font-medium">
-                        Fútbol, atletismo, ciclismo, baloncesto y más. Busca tu equipo, número o evento, selecciona tus fotos y descárgalas en alta resolución.
-                    </p>
-                    <div id="promo-banner" class="hidden mt-4 inline-flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/40 text-yellow-300 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold">
-                        <span>⚡</span>
-                        <span id="promo-text"></span>
-                    </div>
+            <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest mb-4">
+                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
+                    Alta Resolución • Entrega Inmediata
                 </div>
 
-                <div class="w-full lg:w-96 space-y-2 lg:mt-8">
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl sport-font text-white leading-[0.95] tracking-wide">
+                    Tu Momento En La Cancha,<br>
+                    <span class="text-yellow-400 accent-glow">Capturado Al Instante</span>
+                </h1>
+
+                <p class="text-neutral-300 text-xs sm:text-sm mt-3 max-w-md leading-relaxed">
+                    Busca tu equipo, número o evento y descarga tus fotos en alta resolución sin marca de agua.
+                </p>
+
+                <div id="promo-banner" class="hidden mt-3 inline-flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/40 text-yellow-300 px-3.5 py-1.5 rounded-xl text-xs font-semibold">
+                    <span>⚡</span>
+                    <span id="promo-text"></span>
+                </div>
+
+                <!-- Buscador centrado -->
+                <div class="w-full max-w-md mt-6 space-y-2">
                     <div class="relative">
-                        <input type="text" id="search-input" placeholder="Buscar deportista, equipo, torneo..." class="w-full bg-black/80 backdrop-blur border border-neutral-700 rounded-xl pl-11 pr-4 py-3.5 text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all shadow-inner">
-                        <svg class="w-5 h-5 text-yellow-400 absolute left-3.5 top-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-input" placeholder="Buscar deportista, equipo, torneo..." class="w-full bg-black/85 backdrop-blur border border-neutral-700 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all shadow-inner">
+                        <svg class="w-5 h-5 text-yellow-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </div>
-                    <p class="text-[11px] text-neutral-400 pl-1">Tip: filtra por nombre, número o etiqueta del partido.</p>
+                    <p class="text-[11px] text-neutral-400">Tip: filtra por nombre, número o etiqueta del partido.</p>
                 </div>
             </div>
         </section>
