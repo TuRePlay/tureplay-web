@@ -27,10 +27,6 @@
         .accent-glow {
             text-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
         }
-        /* Fondo ambiental de malla de datos */
-        .tech-bg {
-            background-image: radial-gradient(circle at 50% 20%, rgba(250, 204, 21, 0.04) 0%, transparent 60%);
-        }
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #07070a; }
         ::-webkit-scrollbar-thumb { background: #eab308; border-radius: 4px; }
@@ -43,6 +39,17 @@
             animation: spin 1s linear infinite;
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Animación de disolvencia del Banner Hero */
+        .hero-slide {
+            opacity: 0;
+            transform: scale(1.06);
+            transition: opacity 1.1s ease-in-out, transform 4.5s ease-out;
+        }
+        .hero-slide.active {
+            opacity: 0.55;
+            transform: scale(1);
+        }
 
         /* Animación +1 flotante al agregar al carrito */
         @keyframes floatUpPlusOne {
@@ -62,7 +69,6 @@
             animation: floatUpPlusOne 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
-        /* Vibración del botón y rebote del carrito */
         @keyframes btnShake {
             0%, 100% { transform: translateX(0); }
             25% { transform: translateX(-4px) rotate(-1deg); }
@@ -78,8 +84,15 @@
         }
         .animate-cart-bounce { animation: cartBounce 0.4s ease-out; }
 
-        /* Escudo anti-captura al perder foco */
         .privacy-blur { filter: blur(18px) brightness(0.4); transition: filter 0.15s ease; }
+
+        /* Estilo Drag & Drop activo */
+        .dropzone-active {
+            border-color: #facc15 !important;
+            background-color: rgba(250, 204, 21, 0.08) !important;
+            box-shadow: 0 0 25px rgba(250, 204, 21, 0.18);
+            transform: scale(1.01);
+        }
 
         /* Malla de marca de agua en vivo TuPlay */
         .live-watermark-mesh {
@@ -95,39 +108,23 @@
     <!-- CAPAS PARALLAX EN TODA LA PANTALLA (FUERA DEL CUADRO HERO) -->
     <!-- ========================================================== -->
     <div id="global-parallax" class="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none">
-        <!-- CAPA 0: Fondo vertical cancha + partículas -->
         <div data-speed="0.08" class="parallax-layer absolute -inset-y-24 inset-x-0 bg-cover bg-center bg-no-repeat opacity-75"
              style="background-image: url('bg cancha.jpeg');"></div>
-
-        <!-- CAPA 1: Ciclista y tenista -->
         <img src="layer ciclistatenista.png" data-speed="0.18"
-             class="parallax-layer absolute -left-8 top-[30%] w-64 sm:w-80 lg:w-[440px] opacity-25 mix-blend-screen"
-             alt="">
-
-        <!-- CAPA 2: Atleta velocista -->
+             class="parallax-layer absolute -left-8 top-[30%] w-64 sm:w-80 lg:w-[440px] opacity-25 mix-blend-screen" alt="">
         <img src="layer-atleta.png" data-speed="0.30"
-             class="parallax-layer absolute right-4 sm:right-16 top-[8%] w-56 sm:w-72 lg:w-96 opacity-35 mix-blend-screen"
-             alt="">
-
-        <!-- CAPA 3: Basquetbolista -->
+             class="parallax-layer absolute right-4 sm:right-16 top-[8%] w-56 sm:w-72 lg:w-96 opacity-35 mix-blend-screen" alt="">
         <img src="layer basket.png" data-speed="-0.15"
-             class="parallax-layer hidden md:block absolute left-1/4 top-[42%] w-64 lg:w-80 opacity-30 mix-blend-screen"
-             alt="">
-
-        <!-- CAPA 4: Futbolista -->
+             class="parallax-layer hidden md:block absolute left-1/4 top-[42%] w-64 lg:w-80 opacity-30 mix-blend-screen" alt="">
         <img src="layer futbol.png" data-speed="0.45"
-             class="parallax-layer absolute -right-12 top-[22%] w-72 sm:w-96 lg:w-[480px] opacity-35 mix-blend-screen"
-             alt="">
-
-        <!-- Degradado oscuro suave -->
-        <div class="absolute inset-0 bg-gradient-to-b from-black/45 via-black/35 to-black/85"></div>
+             class="parallax-layer absolute -right-12 top-[22%] w-72 sm:w-96 lg:w-[480px] opacity-55 mix-blend-screen" alt="">
+        <div class="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/90"></div>
     </div>
 
     <!-- Navbar -->
     <nav class="bg-black/90 backdrop-blur-md border-b border-neutral-800/80 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-20">
-                <!-- Logo -->
                 <div class="flex items-center gap-2.5 cursor-pointer group" onclick="navigateTo('store')">
                     <div class="w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/40 flex items-center justify-center group-hover:bg-yellow-400/20 transition-all shadow-[0_0_15px_rgba(250,204,21,0.15)]">
                         <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,12 +135,11 @@
                     <span class="text-3xl sm:text-4xl sport-font text-white tracking-wider">Tu<span class="text-yellow-400 accent-glow">Play</span></span>
                 </div>
 
-                <!-- Acciones Derecha -->
                 <div class="flex items-center gap-3">
                     <a href="#servicios-especiales" class="inline-flex px-2.5 sm:px-3.5 py-2 rounded-lg text-[11px] sm:text-xs font-bold uppercase tracking-wider text-yellow-400 hover:text-black hover:bg-yellow-400 border border-yellow-400/30 transition-all whitespace-nowrap">
-    <span class="sm:hidden">Retablos</span>
-    <span class="hidden sm:inline">Retablos & Sesiones</span>
-</a>
+                        <span class="sm:hidden">Retablos</span>
+                        <span class="hidden sm:inline">Retablos & Sesiones</span>
+                    </a>
 
                     <button id="btn-back-store" onclick="navigateTo('store')" class="hidden px-4 py-2 rounded-lg text-sm font-medium bg-neutral-900 text-neutral-200 border border-neutral-700 hover:bg-neutral-800 transition-colors">
                         ← Volver a la Tienda
@@ -162,47 +158,66 @@
     <!-- ========================================== -->
     <!-- VISTA 1: TIENDA PÚBLICA (DEPORTISTAS)      -->
     <!-- ========================================== -->
-    <main id="view-store" class="relative z-10 flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-10">
+    <main id="view-store" class="relative z-10 flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 w-full space-y-6">
 
-       <!-- PORTADA (HERO) CENTRADA Y COMPACTA -->
-        <section class="relative overflow-hidden rounded-3xl border border-neutral-800/80 bg-black/50 backdrop-blur-sm shadow-2xl py-10 px-5 sm:py-14 sm:px-10 text-center">
-            <!-- Canvas de partículas dentro del cuadro -->
-            <canvas id="hero-particles" class="absolute inset-0 w-full h-full pointer-events-none opacity-80"></canvas>
-            <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-black/30 to-black/60 pointer-events-none"></div>
+        <!-- 1. NUEVA PORTADA CINEMATOGRÁFICA COMPACTA (SUTIL + DISOLVENCIA) -->
+        <section class="relative overflow-hidden rounded-3xl border border-neutral-800/70 bg-black/60 h-[195px] sm:h-[235px] flex items-center justify-center text-center shadow-2xl">
+            <!-- Imágenes de deportistas con transición en disolvencia -->
+            <img src="layer futbol.png" class="hero-slide active absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
+            <img src="layer-atleta.png" class="hero-slide absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
+            <img src="layer ciclistatenista.png" class="hero-slide absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
+            <img src="layer basket.png" class="hero-slide absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
 
-            <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-[10px] sm:text-[11px] font-bold uppercase tracking-widest mb-4">
-                    <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
-                    Alta Resolución • Entrega Inmediata
-                </div>
+            <!-- Degradado para que el texto siempre se lea perfecto -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/75 pointer-events-none"></div>
 
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl sport-font text-white leading-[0.95] tracking-wide">
-                    Tu Momento En La Cancha,<br>
-                    <span class="text-yellow-400 accent-glow">Capturado Al Instante</span>
+            <!-- Badge flotante sutil arriba -->
+            <div class="absolute top-3.5 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/60 backdrop-blur border border-yellow-400/30 text-yellow-400 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap">
+                <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
+                Alta Resolución • Entrega Inmediata
+            </div>
+
+            <!-- Marca protagonista -->
+            <div class="relative z-10 px-4 mt-4">
+                <h1 class="text-5xl sm:text-7xl sport-font text-white leading-none tracking-wider drop-shadow-2xl">
+                    Tu<span class="text-yellow-400 accent-glow">Play</span>
                 </h1>
-
-                <p class="text-neutral-300 text-xs sm:text-sm mt-3 max-w-md leading-relaxed">
-                    Busca tu equipo, número o evento y descarga tus fotos en alta resolución sin marca de agua.
+                <p class="text-neutral-200 text-xs sm:text-base font-medium mt-1 max-w-lg mx-auto drop-shadow">
+                    Revive tu mejor momento. Capturamos tu nivel mientras te enfocas en tu deporte.
                 </p>
+            </div>
+        </section>
 
-                <div id="promo-banner" class="hidden mt-3 inline-flex items-center gap-2 bg-yellow-400/10 border border-yellow-400/40 text-yellow-300 px-3.5 py-1.5 rounded-xl text-xs font-semibold">
-                    <span>⚡</span>
-                    <span id="promo-text"></span>
+        <!-- 2. BARRA HORIZONTAL COMPACTA: BUSCADOR + PARTÍCULAS -->
+        <section class="relative overflow-hidden rounded-2xl border border-neutral-800/80 bg-black/65 backdrop-blur-md px-4 py-4 sm:px-6 sm:py-4 shadow-xl">
+            <canvas id="hero-particles" class="absolute inset-0 w-full h-full pointer-events-none opacity-75"></canvas>
+            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6">
+                <!-- Texto lado izquierdo -->
+                <div class="text-center md:text-left shrink-0">
+                    <p class="text-sm sm:text-base font-bold text-white leading-tight">
+                        Encuentra tus fotos en segundos
+                    </p>
+                    <p class="text-[11px] sm:text-xs text-neutral-400 mt-0.5">
+                        Filtra por equipo, número o evento y descarga en máxima calidad.
+                    </p>
                 </div>
 
-                <!-- Buscador centrado -->
-                <div class="w-full max-w-md mt-6 space-y-2">
+                <!-- Buscador lado derecho -->
+                <div class="w-full md:max-w-md flex flex-col gap-1.5">
                     <div class="relative">
-                        <input type="text" id="search-input" placeholder="Buscar deportista, equipo, torneo..." class="w-full bg-black/85 backdrop-blur border border-neutral-700 rounded-xl pl-11 pr-4 py-3 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all shadow-inner">
-                        <svg class="w-5 h-5 text-yellow-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <input type="text" id="search-input" placeholder="Buscar deportista, equipo, torneo..." class="w-full bg-black/85 border border-neutral-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all shadow-inner">
+                        <svg class="w-4 h-4 text-yellow-400 absolute left-3.5 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                     </div>
-                    <p class="text-[11px] text-neutral-400">Tip: filtra por nombre, número o etiqueta del partido.</p>
+                    <div id="promo-banner" class="hidden self-center md:self-end inline-flex items-center gap-1.5 bg-yellow-400/10 border border-yellow-400/35 text-yellow-300 px-3 py-0.5 rounded-full text-[11px] font-semibold">
+                        <span>⚡</span>
+                        <span id="promo-text"></span>
+                    </div>
                 </div>
             </div>
         </section>
 
         <!-- Filtros rápidos por disciplina -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar" id="sport-filters">
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar" id="sport-filters">
             <button onclick="filterBySport('')" class="sport-pill active px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-yellow-400 text-black border border-yellow-400 transition-all whitespace-nowrap">
                 Todas las Disciplinas
             </button>
@@ -282,9 +297,7 @@
             </div>
         </section>
 
-        <!-- ========================================================== -->
-        <!-- NUEVA SECCIÓN: SERVICIOS ESPECIALES (RETABLOS & SESIONES)  -->
-        <!-- ========================================================== -->
+        <!-- SECCIÓN: SERVICIOS ESPECIALES (RETABLOS & SESIONES) -->
         <section id="servicios-especiales" class="pt-12 border-t border-neutral-900 space-y-10">
             <div class="text-center max-w-2xl mx-auto">
                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-[11px] font-bold uppercase tracking-widest mb-3">
@@ -298,7 +311,6 @@
                 </p>
             </div>
 
-            <!-- 2 Tarjetas Principales: Retablos + Sesiones -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <!-- Tarjeta 1: Retablos Impresos -->
                 <div class="bg-neutral-950/90 backdrop-blur border border-neutral-800 rounded-3xl p-6 sm:p-8 flex flex-col justify-between hover:border-yellow-400/50 transition-all shadow-xl">
@@ -398,7 +410,7 @@
                 </div>
             </div>
 
-            <!-- Fila de 3 Paquetes Combo (Sesión + Retablo) -->
+            <!-- Fila de 3 Paquetes Combo -->
             <div class="space-y-4">
                 <div class="text-center">
                     <h3 class="text-2xl sm:text-3xl sport-font text-white">Paquetes Combo <span class="text-yellow-400">(Sesión + Retablo)</span></h3>
@@ -406,7 +418,6 @@
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <!-- Pack Titular -->
                     <div class="bg-neutral-950/90 border border-neutral-800 rounded-2xl p-6 flex flex-col justify-between hover:border-yellow-400/40 transition-all">
                         <div>
                             <p class="text-xs font-bold uppercase tracking-widest text-neutral-400">Pack Titular</p>
@@ -424,7 +435,6 @@
                         </button>
                     </div>
 
-                    <!-- Pack Leyenda (Destacado) -->
                     <div class="relative bg-gradient-to-b from-yellow-400/10 to-neutral-950 border-2 border-yellow-400 rounded-2xl p-6 flex flex-col justify-between shadow-[0_0_30px_rgba(250,204,21,0.12)]">
                         <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-yellow-400 text-black text-[10px] font-extrabold uppercase tracking-widest px-3 py-0.5 rounded-full whitespace-nowrap">
                             ⭐ El Más Vendido
@@ -446,7 +456,6 @@
                         </button>
                     </div>
 
-                    <!-- Pack MVP -->
                     <div class="bg-neutral-950/90 border border-neutral-800 rounded-2xl p-6 flex flex-col justify-between hover:border-yellow-400/40 transition-all">
                         <div>
                             <p class="text-xs font-bold uppercase tracking-widest text-neutral-400">Pack MVP Gran Formato</p>
@@ -513,12 +522,13 @@
                         Subida Masiva por Sesión / Paquete
                     </h2>
                     <form id="upload-form" class="space-y-5">
-                        <div class="border-2 border-dashed border-neutral-700 hover:border-yellow-400 rounded-xl p-6 text-center cursor-pointer bg-black/60 transition-colors relative" onclick="document.getElementById('file-input').click()">
-                            <input type="file" id="file-input" accept="image/*" multiple class="hidden" required>
-                            <div id="upload-placeholder">
+                        <!-- ZONA DRAG & DROP + CLICK -->
+                        <div id="drop-zone" class="border-2 border-dashed border-neutral-700 hover:border-yellow-400 rounded-xl p-6 text-center cursor-pointer bg-black/60 transition-all duration-200 relative" onclick="document.getElementById('file-input').click()">
+                            <input type="file" id="file-input" accept="image/*" multiple class="hidden">
+                            <div id="upload-placeholder" class="pointer-events-none">
                                 <svg class="w-12 h-12 text-neutral-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                                <p class="text-sm text-neutral-300 font-medium">Haz clic para seleccionar 1 o varias fotos originales</p>
-                                <p class="text-xs text-neutral-500 mt-1">Puedes subir toda la carpeta del evento a la vez.</p>
+                                <p class="text-sm text-neutral-200 font-semibold">Arrastra tus fotos aquí o haz clic para seleccionar</p>
+                                <p class="text-xs text-neutral-500 mt-1">Soporta selección múltiple de toda la sesión a la vez.</p>
                             </div>
                             <div id="preview-grid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto p-1"></div>
                             <p id="selected-count-badge" class="hidden text-xs font-bold text-yellow-400 mt-3"></p>
@@ -527,7 +537,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Deportista / Equipo / Evento *</label>
-                                <input type="text" id="photo-athlete" required placeholder="Ej: Camilo Vargas #12 o Torneo Sub20" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none">
+                                <input type="text" id="photo-athlete" required placeholder="Ej: Fútbol Tarde Domingo" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Deporte / Etiquetas</label>
@@ -603,7 +613,7 @@
     </main>
 
     <!-- Footer -->
-    <footer class="relative z-10 bg-black border-t border-neutral-900 pt-6 pb-24 mt-auto">
+    <footer class="bg-black border-t border-neutral-900 pt-6 pb-24 mt-auto">
         <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-neutral-500">
             <p>© 2026 <strong class="text-neutral-300">TuPlay</strong> Colombia. Todos los derechos reservados.</p>
             <button onclick="navigateTo('admin')" class="text-neutral-400 hover:text-yellow-400 font-medium px-3 py-1.5 rounded-lg bg-neutral-950 border border-neutral-800 transition-colors">
@@ -612,7 +622,7 @@
         </div>
     </footer>
 
-    <!-- Carrito Lateral con Barra de Progreso de Combo -->
+    <!-- Carrito Lateral -->
     <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-neutral-950 border-l border-neutral-800 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
         <div class="p-6 border-b border-neutral-800 flex justify-between items-center">
             <h2 class="text-2xl sport-font text-white">Tu Selección (<span id="cart-count-title">0</span>)</h2>
@@ -621,7 +631,6 @@
             </button>
         </div>
 
-        <!-- Incentivo visual de Combo 3x -->
         <div id="combo-upsell-bar" class="hidden px-6 py-3 bg-black border-b border-neutral-800">
             <p id="combo-upsell-text" class="text-xs font-medium text-neutral-300 mb-1.5"></p>
             <div class="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden">
@@ -658,7 +667,7 @@
     <!-- Toast Notification -->
     <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 bg-neutral-950/95 backdrop-blur border border-yellow-400 text-white px-6 py-3.5 rounded-2xl shadow-2xl transform -translate-y-40 opacity-0 transition-all duration-300 z-[60] text-sm font-semibold text-center max-w-[90vw]"></div>
 
-    <!-- Visor Lightbox Pantalla Completa con navegación Anterior / Siguiente -->
+    <!-- Visor Lightbox Pantalla Completa -->
     <div id="lightbox-modal" class="fixed inset-0 z-[70] hidden bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6">
         <div class="flex justify-between items-center max-w-6xl mx-auto w-full">
             <div>
@@ -699,7 +708,6 @@
             R2_PUBLIC_PREVIEWS_URL: 'https://pub-933fc9bd4dd24bfb8959220a5464abcb.r2.dev',
             BUCKET_PREVIEWS: 'tureplay-previews',
             BUCKET_ORIGINALS: 'tureplay-originals',
-            // 👉 CAMBIA ESTE NÚMERO POR TU WHATSAPP REAL (57 + tus 10 dígitos, sin espacios ni +)
             WHATSAPP_NUMBER: '573000000000'
         };
 
@@ -741,7 +749,21 @@
         const formatCOP = (amount) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
 
         // ==========================================
-        // ANIMACIÓN HERO: PARTÍCULAS SUTILES FLOTANTES
+        // DISOLVENCIA AUTOMÁTICA DEL BANNER HERO
+        // ==========================================
+        function initHeroSlideshow() {
+            const slides = document.querySelectorAll('.hero-slide');
+            if (slides.length <= 1) return;
+            let current = 0;
+            setInterval(() => {
+                slides[current].classList.remove('active');
+                current = (current + 1) % slides.length;
+                slides[current].classList.add('active');
+            }, 3800);
+        }
+
+        // ==========================================
+        // PARTÍCULAS SUTILES EN LA BARRA DEL BUSCADOR
         // ==========================================
         function initHeroParticles() {
             const canvas = document.getElementById('hero-particles');
@@ -756,14 +778,14 @@
             window.addEventListener('resize', resize);
             resize();
 
-            const count = 35;
+            const count = 28;
             for (let i = 0; i < count; i++) {
                 particles.push({
                     x: Math.random() * w,
                     y: Math.random() * h,
                     vx: (Math.random() - 0.5) * 0.35,
                     vy: (Math.random() - 0.5) * 0.35,
-                    r: Math.random() * 1.5 + 0.6,
+                    r: Math.random() * 1.4 + 0.5,
                     yellow: Math.random() > 0.65
                 });
             }
@@ -785,11 +807,11 @@
                     for (let j = i + 1; j < particles.length; j++) {
                         const q = particles[j];
                         const dist = Math.hypot(p.x - q.x, p.y - q.y);
-                        if (dist < 90) {
+                        if (dist < 85) {
                             ctx.beginPath();
                             ctx.moveTo(p.x, p.y);
                             ctx.lineTo(q.x, q.y);
-                            const alpha = (1 - dist / 90) * 0.14;
+                            const alpha = (1 - dist / 85) * 0.14;
                             ctx.strokeStyle = (p.yellow || q.yellow)
                                 ? `rgba(250, 204, 21, ${alpha})`
                                 : `rgba(255, 255, 255, ${alpha})`;
@@ -885,7 +907,10 @@
         }
 
         async function initApp() {
+            initHeroSlideshow();
             initHeroParticles();
+            initDragAndDrop();
+
             if (!supabaseClient) {
                 document.getElementById('store-loader').innerHTML = `<p class="text-yellow-400 bg-yellow-950/30 border border-yellow-700/50 p-4 rounded-xl">⚠️ Faltan configurar tus llaves de Supabase y Cloudflare en el código.</p>`;
                 return;
@@ -1104,8 +1129,69 @@
         document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
 
         // ==========================================
-        // PANEL ADMIN (LOGIN, SUBIDA, BORRADO)
+        // PANEL ADMIN + DRAG & DROP
         // ==========================================
+        function handleSelectedFiles(fileList) {
+            const images = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+            if (images.length === 0) {
+                showToast("⚠️ Arrastra solo archivos de imagen (JPG, PNG, etc.)");
+                return;
+            }
+            selectedFiles = images;
+            const grid = document.getElementById('preview-grid');
+            const placeholder = document.getElementById('upload-placeholder');
+            const badge = document.getElementById('selected-count-badge');
+
+            placeholder.classList.add('hidden');
+            grid.classList.remove('hidden');
+            grid.innerHTML = '';
+
+            selectedFiles.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = document.createElement('img');
+                    img.src = ev.target.result;
+                    img.className = "w-full h-20 object-cover rounded-lg border border-neutral-700";
+                    grid.appendChild(img);
+                };
+                reader.readAsDataURL(file);
+            });
+            badge.textContent = `📸 ${selectedFiles.length} ${selectedFiles.length === 1 ? 'foto lista para subir' : 'fotos listas para subir'}`;
+            badge.classList.remove('hidden');
+        }
+
+        function initDragAndDrop() {
+            const dropZone = document.getElementById('drop-zone');
+            if (!dropZone) return;
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('dropzone-active');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                dropZone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('dropzone-active');
+                });
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                if (dt && dt.files && dt.files.length > 0) {
+                    handleSelectedFiles(dt.files);
+                }
+            });
+        }
+
+        document.getElementById('file-input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleSelectedFiles(e.target.files);
+        });
+
         async function checkAdminSession() {
             if (!supabaseClient) return;
             const { data: { session } } = await supabaseClient.auth.getSession();
@@ -1143,31 +1229,6 @@
             await supabaseClient.auth.signOut();
             checkAdminSession();
         }
-
-        document.getElementById('file-input').addEventListener('change', (e) => {
-            selectedFiles = Array.from(e.target.files);
-            const grid = document.getElementById('preview-grid');
-            const placeholder = document.getElementById('upload-placeholder');
-            const badge = document.getElementById('selected-count-badge');
-
-            if (selectedFiles.length > 0) {
-                placeholder.classList.add('hidden');
-                grid.classList.remove('hidden');
-                grid.innerHTML = '';
-                selectedFiles.forEach(file => {
-                    const reader = new FileReader();
-                    reader.onload = (ev) => {
-                        const img = document.createElement('img');
-                        img.src = ev.target.result;
-                        img.className = "w-full h-20 object-cover rounded-lg border border-neutral-700";
-                        grid.appendChild(img);
-                    };
-                    reader.readAsDataURL(file);
-                });
-                badge.textContent = `📸 ${selectedFiles.length} ${selectedFiles.length === 1 ? 'foto seleccionada' : 'fotos seleccionadas'}`;
-                badge.classList.remove('hidden');
-            }
-        });
 
         function renderAdminPhotos() {
             const list = document.getElementById('admin-photos-list');
@@ -1220,7 +1281,10 @@
 
         document.getElementById('upload-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (selectedFiles.length === 0 || !s3Client) return;
+            if (selectedFiles.length === 0 || !s3Client) {
+                showToast("⚠️ Primero arrastra o selecciona al menos una foto.");
+                return;
+            }
 
             const btn = document.getElementById('btn-upload');
             const athleteName = document.getElementById('photo-athlete').value.trim();
@@ -1544,13 +1608,9 @@
             setTimeout(() => t.classList.add('-translate-y-40', 'opacity-0'), 3000);
         }
 
-        // ==========================================
-        // EFECTO PARALLAX POR CAPAS AL HACER SCROLL
-        // ==========================================
         function initParallaxLayers() {
             const layers = document.querySelectorAll('.parallax-layer');
             if (!layers.length) return;
-
             let ticking = false;
             window.addEventListener('scroll', () => {
                 if (!ticking) {
