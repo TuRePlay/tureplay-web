@@ -10,6 +10,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <!-- AWS SDK for Cloudflare R2 -->
     <script src="https://sdk.amazonaws.com/js/aws-sdk-2.1691.0.min.js"></script>
+    <!-- IA en el Navegador: Reconocimiento Facial + Clasificador de Deportes -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -40,7 +44,6 @@
         }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        /* Animación de disolvencia del Banner Hero */
         .hero-slide {
             opacity: 0;
             transform: scale(1.06);
@@ -51,7 +54,6 @@
             transform: scale(1);
         }
 
-        /* Animación +1 flotante al agregar al carrito */
         @keyframes floatUpPlusOne {
             0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
             50% { opacity: 1; transform: translate(-50%, -28px) scale(1.25); }
@@ -86,7 +88,6 @@
 
         .privacy-blur { filter: blur(18px) brightness(0.4); transition: filter 0.15s ease; }
 
-        /* Estilo Drag & Drop activo */
         .dropzone-active {
             border-color: #facc15 !important;
             background-color: rgba(250, 204, 21, 0.08) !important;
@@ -94,7 +95,21 @@
             transform: scale(1.01);
         }
 
-        /* Malla de marca de agua en vivo TuPlay */
+        /* Cuadritos de selección de rostro */
+        .face-box {
+            position: absolute;
+            border: 2.5px solid #facc15;
+            border-radius: 10px;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), inset 0 0 10px rgba(250, 204, 21, 0.18);
+            cursor: pointer;
+            transition: transform 0.18s ease, background-color 0.18s ease;
+            z-index: 25;
+        }
+        .face-box:hover {
+            background-color: rgba(250, 204, 21, 0.22);
+            transform: scale(1.06);
+        }
+
         .live-watermark-mesh {
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='110' viewBox='0 0 170 110'%3E%3Cg transform='rotate(-26 85 55)'%3E%3Ctext x='18' y='32' fill='rgba(255,255,255,0.24)' stroke='rgba(0,0,0,0.4)' stroke-width='0.6' font-family='sans-serif' font-weight='800' font-size='14'%3ETuPlay%3C/text%3E%3Ctext x='95' y='78' fill='rgba(250,204,21,0.26)' stroke='rgba(0,0,0,0.4)' stroke-width='0.6' font-family='sans-serif' font-weight='800' font-size='14'%3ETuPlay%3C/text%3E%3Cline x1='0' y1='0' x2='170' y2='110' stroke='rgba(255,255,255,0.08)' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
             background-repeat: repeat;
@@ -104,9 +119,7 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-yellow-400 selection:text-black bg-[#030305] relative overflow-x-hidden">
 
-    <!-- ========================================================== -->
-    <!-- CAPAS PARALLAX EN TODA LA PANTALLA (FUERA DEL CUADRO HERO) -->
-    <!-- ========================================================== -->
+    <!-- CAPAS PARALLAX EN TODA LA PANTALLA -->
     <div id="global-parallax" class="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none">
         <div data-speed="0.08" class="parallax-layer absolute -inset-y-24 inset-x-0 bg-cover bg-center bg-no-repeat opacity-75"
              style="background-image: url('bg cancha.jpeg');"></div>
@@ -155,29 +168,23 @@
         </div>
     </nav>
 
-    <!-- ========================================== -->
-    <!-- VISTA 1: TIENDA PÚBLICA (DEPORTISTAS)      -->
-    <!-- ========================================== -->
+    <!-- VISTA 1: TIENDA PÚBLICA -->
     <main id="view-store" class="relative z-10 flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7 w-full space-y-6">
 
-        <!-- 1. NUEVA PORTADA CINEMATOGRÁFICA COMPACTA (SUTIL + DISOLVENCIA) -->
+        <!-- 1. PORTADA CINEMATOGRÁFICA COMPACTA -->
         <section class="relative overflow-hidden rounded-3xl border border-neutral-800/70 bg-black/60 h-[195px] sm:h-[235px] flex items-center justify-center text-center shadow-2xl">
-            <!-- Imágenes de deportistas con transición en disolvencia -->
             <img src="layer futbol.png" class="hero-slide active absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
             <img src="layer-atleta.png" class="hero-slide absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
             <img src="layer ciclistatenista.png" class="hero-slide absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
             <img src="layer basket.png" class="hero-slide absolute inset-0 w-full h-full object-cover object-center pointer-events-none" alt="">
 
-            <!-- Degradado para que el texto siempre se lea perfecto -->
             <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/75 pointer-events-none"></div>
 
-            <!-- Badge flotante sutil arriba -->
             <div class="absolute top-3.5 left-1/2 -translate-x-1/2 z-10 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/60 backdrop-blur border border-yellow-400/30 text-yellow-400 text-[10px] font-bold uppercase tracking-widest whitespace-nowrap">
                 <span class="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>
                 Alta Resolución • Entrega Inmediata
             </div>
 
-            <!-- Marca protagonista -->
             <div class="relative z-10 px-4 mt-4">
                 <h1 class="text-5xl sm:text-7xl sport-font text-white leading-none tracking-wider drop-shadow-2xl">
                     Tu<span class="text-yellow-400 accent-glow">Play</span>
@@ -192,17 +199,15 @@
         <section class="relative overflow-hidden rounded-2xl border border-neutral-800/80 bg-black/65 backdrop-blur-md px-4 py-4 sm:px-6 sm:py-4 shadow-xl">
             <canvas id="hero-particles" class="absolute inset-0 w-full h-full pointer-events-none opacity-75"></canvas>
             <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6">
-                <!-- Texto lado izquierdo -->
                 <div class="text-center md:text-left shrink-0">
                     <p class="text-sm sm:text-base font-bold text-white leading-tight">
                         Encuentra tus fotos en segundos
                     </p>
                     <p class="text-[11px] sm:text-xs text-neutral-400 mt-0.5">
-                        Filtra por equipo, número o evento y descarga en máxima calidad.
+                        Filtra por equipo, deporte o usa el botón <strong class="text-yellow-400">“¿Cuál eres tú?”</strong> en cada foto.
                     </p>
                 </div>
 
-                <!-- Buscador lado derecho -->
                 <div class="w-full md:max-w-md flex flex-col gap-1.5">
                     <div class="relative">
                         <input type="text" id="search-input" placeholder="Buscar deportista, equipo, torneo..." class="w-full bg-black/85 border border-neutral-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-yellow-400 transition-all shadow-inner">
@@ -254,7 +259,12 @@
                     <h2 id="album-detail-title" class="text-3xl sm:text-4xl sport-font text-white leading-none">Nombre del Álbum</h2>
                     <p id="album-detail-meta" class="text-neutral-400 text-xs mt-1"></p>
                 </div>
-                <span id="album-detail-badge" class="bg-red-950/90 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-500/40"></span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-clear-face-filter" onclick="clearFaceFilter()" class="hidden bg-yellow-400 text-black text-xs font-extrabold px-3 py-1.5 rounded-lg hover:bg-yellow-300 transition-colors">
+                        ✕ Mostrando tus coincidencias • Ver todo
+                    </button>
+                    <span id="album-detail-badge" class="bg-red-950/90 text-red-300 text-xs font-semibold px-3 py-1.5 rounded-lg border border-red-500/40"></span>
+                </div>
             </div>
             <div id="album-photos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
 
@@ -272,7 +282,7 @@
             <p class="text-neutral-500 text-sm mt-1">Prueba otro término o selecciona "Todas las Disciplinas" para ver los álbumes recientes.</p>
         </div>
 
-        <!-- Bloque de Confianza: Cómo funciona en 3 pasos -->
+        <!-- Bloque de Confianza -->
         <section class="pt-8 border-t border-neutral-900">
             <div class="text-center mb-8">
                 <span class="text-yellow-400 font-bold text-xs uppercase tracking-widest">Proceso 100% Seguro</span>
@@ -282,7 +292,7 @@
                 <div class="bg-neutral-950 border border-neutral-800/90 p-6 rounded-2xl hover:border-yellow-400/40 transition-colors">
                     <span class="text-yellow-400 sport-font text-4xl leading-none">01</span>
                     <h3 class="text-xl sport-font text-white mt-2">Encuentra tu álbum</h3>
-                    <p class="text-neutral-400 text-sm mt-1">Filtra por deporte, equipo o nombre del torneo y amplía cualquier foto para revisar el detalle.</p>
+                    <p class="text-neutral-400 text-sm mt-1">Filtra por deporte, equipo o usa el reconocimiento facial <strong class="text-yellow-400">“¿Cuál eres tú?”</strong>.</p>
                 </div>
                 <div class="bg-neutral-950 border border-neutral-800/90 p-6 rounded-2xl hover:border-yellow-400/40 transition-colors">
                     <span class="text-yellow-400 sport-font text-4xl leading-none">02</span>
@@ -312,175 +322,58 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <!-- Tarjeta 1: Retablos Impresos -->
                 <div class="bg-neutral-950/90 backdrop-blur border border-neutral-800 rounded-3xl p-6 sm:p-8 flex flex-col justify-between hover:border-yellow-400/50 transition-all shadow-xl">
                     <div>
                         <div class="flex items-center justify-between gap-3 mb-4">
-                            <span class="px-3 py-1 rounded-lg bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-xs font-bold uppercase tracking-wider">
-                                🖼️ Impresión Gran Formato
-                            </span>
-                            <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-800/50 px-2.5 py-1 rounded-full">
-                                Domicilio en Bogotá
-                            </span>
+                            <span class="px-3 py-1 rounded-lg bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-xs font-bold uppercase tracking-wider">🖼️ Impresión Gran Formato</span>
+                            <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-950/60 border border-emerald-800/50 px-2.5 py-1 rounded-full">Domicilio en Bogotá</span>
                         </div>
                         <h3 class="text-3xl sm:text-4xl sport-font text-white">Retablos Impresos en MDF</h3>
-                        <p class="text-neutral-400 text-sm mt-2 leading-relaxed">
-                            Cualquier foto de tu galería o sesión impresa en alta definición sobre retablo listo para colgar. Ideal para regalos, cuartos y trofeos.
-                        </p>
-
+                        <p class="text-neutral-400 text-sm mt-2 leading-relaxed">Cualquier foto de tu galería o sesión impresa en alta definición sobre retablo listo para colgar. Ideal para regalos, cuartos y trofeos.</p>
                         <div class="mt-5 space-y-2.5">
                             <div class="flex items-center justify-between bg-black/70 border border-neutral-800/90 rounded-xl px-4 py-3">
-                                <div>
-                                    <p class="text-sm font-bold text-white">Mediano — 30 × 45 cm</p>
-                                    <p class="text-[11px] text-neutral-500">Ideal para escritorio o cuarto</p>
-                                </div>
+                                <div><p class="text-sm font-bold text-white">Mediano — 30 × 45 cm</p><p class="text-[11px] text-neutral-500">Ideal para escritorio o cuarto</p></div>
                                 <span class="text-lg sport-font text-yellow-400">$95.000 COP</span>
                             </div>
                             <div class="flex items-center justify-between bg-black/70 border border-yellow-400/40 rounded-xl px-4 py-3">
-                                <div>
-                                    <p class="text-sm font-bold text-white">Grande — 40 × 60 cm <span class="text-[10px] bg-yellow-400 text-black px-1.5 py-0.5 rounded ml-1 uppercase font-extrabold">Favorito</span></p>
-                                    <p class="text-[11px] text-neutral-400">Impacto perfecto para sala</p>
-                                </div>
+                                <div><p class="text-sm font-bold text-white">Grande — 40 × 60 cm <span class="text-[10px] bg-yellow-400 text-black px-1.5 py-0.5 rounded ml-1 uppercase font-extrabold">Favorito</span></p><p class="text-[11px] text-neutral-400">Impacto perfecto para sala</p></div>
                                 <span class="text-lg sport-font text-yellow-400">$145.000 COP</span>
                             </div>
                             <div class="flex items-center justify-between bg-black/70 border border-neutral-800/90 rounded-xl px-4 py-3">
-                                <div>
-                                    <p class="text-sm font-bold text-white">Gran Formato — 60 × 90 cm</p>
-                                    <p class="text-[11px] text-neutral-500">Estilo póster de estadio</p>
-                                </div>
+                                <div><p class="text-sm font-bold text-white">Gran Formato — 60 × 90 cm</p><p class="text-[11px] text-neutral-500">Estilo póster de estadio</p></div>
                                 <span class="text-lg sport-font text-yellow-400">$235.000 COP</span>
                             </div>
                         </div>
-
-                        <p class="text-xs text-neutral-400 mt-4 bg-neutral-900/70 border border-neutral-800 rounded-xl p-3">
-                            🛡️ <strong class="text-neutral-200">Pago seguro:</strong> 50% de anticipo para mandar a impresión y <strong class="text-yellow-400">50% contraentrega</strong> al recibirlo en casa. Envío Bogotá +$12.000 – $15.000 (o gratis en Packs).
-                        </p>
+                        <p class="text-xs text-neutral-400 mt-4 bg-neutral-900/70 border border-neutral-800 rounded-xl p-3">🛡️ <strong class="text-neutral-200">Pago seguro:</strong> 50% de anticipo para mandar a impresión y <strong class="text-yellow-400">50% contraentrega</strong> al recibirlo en casa.</p>
                     </div>
-
-                    <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero encargar un Retablo Impreso en MDF y confirmar tamaño y envío en Bogotá.')"
-                            class="mt-6 w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black text-white border border-neutral-700 hover:border-yellow-400 font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
-                        <span>📲 Pedir Retablo por WhatsApp</span>
-                    </button>
+                    <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero encargar un Retablo Impreso en MDF y confirmar tamaño y envío en Bogotá.')" class="mt-6 w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black text-white border border-neutral-700 hover:border-yellow-400 font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm"><span>📲 Pedir Retablo por WhatsApp</span></button>
                 </div>
 
-                <!-- Tarjeta 2: Sesión Fotográfica con Luces -->
                 <div class="bg-neutral-950/90 backdrop-blur border border-neutral-800 rounded-3xl p-6 sm:p-8 flex flex-col justify-between hover:border-yellow-400/50 transition-all shadow-xl">
                     <div>
                         <div class="flex items-center justify-between gap-3 mb-4">
-                            <span class="px-3 py-1 rounded-lg bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-xs font-bold uppercase tracking-wider">
-                                ⚡ Producción Pro
-                            </span>
-                            <span class="text-[11px] font-semibold text-yellow-300 bg-yellow-400/10 border border-yellow-400/30 px-2.5 py-1 rounded-full">
-                                En Cancha o Estudio
-                            </span>
+                            <span class="px-3 py-1 rounded-lg bg-yellow-400/10 border border-yellow-400/30 text-yellow-400 text-xs font-bold uppercase tracking-wider">⚡ Producción Pro</span>
+                            <span class="text-[11px] font-semibold text-yellow-300 bg-yellow-400/10 border border-yellow-400/30 px-2.5 py-1 rounded-full">En Cancha o Estudio</span>
                         </div>
                         <h3 class="text-3xl sm:text-4xl sport-font text-white">Sesión Especial con Luces</h3>
-                        <p class="text-neutral-400 text-sm mt-2 leading-relaxed">
-                            Fotografía dramática con iluminación artificial profesional (flashes y luz de recorte) estilo portada deportiva. Fotos que nadie puede lograr con un celular.
-                        </p>
-
+                        <p class="text-neutral-400 text-sm mt-2 leading-relaxed">Fotografía dramática con iluminación artificial profesional (flashes y luz de recorte) estilo portada deportiva.</p>
                         <ul class="mt-5 space-y-2.5 text-sm text-neutral-300">
-                            <li class="flex items-start gap-2.5 bg-black/60 border border-neutral-800/80 rounded-xl p-3">
-                                <span class="text-yellow-400 font-bold">✓</span>
-                                <span><strong class="text-white">45 a 60 minutos</strong> de sesión dirigida con poses de acción y retrato.</span>
-                            </li>
-                            <li class="flex items-start gap-2.5 bg-black/60 border border-neutral-800/80 rounded-xl p-3">
-                                <span class="text-yellow-400 font-bold">✓</span>
-                                <span>Montaje de <strong class="text-white">iluminación profesional</strong> y edición de alto contraste.</span>
-                            </li>
-                            <li class="flex items-start gap-2.5 bg-black/60 border border-neutral-800/80 rounded-xl p-3">
-                                <span class="text-yellow-400 font-bold">✓</span>
-                                <span>Entrega de <strong class="text-white">8 a 10 fotos editadas</strong> en alta resolución sin marca de agua.</span>
-                            </li>
+                            <li class="flex items-start gap-2.5 bg-black/60 border border-neutral-800/80 rounded-xl p-3"><span class="text-yellow-400 font-bold">✓</span><span><strong class="text-white">45 a 60 minutos</strong> de sesión dirigida con poses de acción y retrato.</span></li>
+                            <li class="flex items-start gap-2.5 bg-black/60 border border-neutral-800/80 rounded-xl p-3"><span class="text-yellow-400 font-bold">✓</span><span>Montaje de <strong class="text-white">iluminación profesional</strong> y edición de alto contraste.</span></li>
+                            <li class="flex items-start gap-2.5 bg-black/60 border border-neutral-800/80 rounded-xl p-3"><span class="text-yellow-400 font-bold">✓</span><span>Entrega de <strong class="text-white">8 a 10 fotos editadas</strong> en alta resolución sin marca de agua.</span></li>
                         </ul>
-
                         <div class="mt-5 flex items-baseline justify-between bg-black/80 border border-neutral-800 rounded-xl px-4 py-3">
-                            <div>
-                                <p class="text-xs text-neutral-400 uppercase font-bold tracking-wider">Sesión Individual Pro</p>
-                                <p class="text-[11px] text-neutral-500">Si asisten 2–3 compañeros el mismo día: $150.000 c/u</p>
-                            </div>
+                            <div><p class="text-xs text-neutral-400 uppercase font-bold tracking-wider">Sesión Individual Pro</p><p class="text-[11px] text-neutral-500">Si asisten 2–3 compañeros: $150.000 c/u</p></div>
                             <span class="text-2xl sport-font text-yellow-400">$195.000 COP</span>
                         </div>
                     </div>
-
-                    <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero agendar una Sesión Fotográfica Especial con Luces.')"
-                            class="mt-6 w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black text-white border border-neutral-700 hover:border-yellow-400 font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
-                        <span>📲 Agendar Sesión por WhatsApp</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Fila de 3 Paquetes Combo -->
-            <div class="space-y-4">
-                <div class="text-center">
-                    <h3 class="text-2xl sm:text-3xl sport-font text-white">Paquetes Combo <span class="text-yellow-400">(Sesión + Retablo)</span></h3>
-                    <p class="text-neutral-400 text-xs sm:text-sm">La combinación perfecta con ahorro directo sobre el precio individual.</p>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div class="bg-neutral-950/90 border border-neutral-800 rounded-2xl p-6 flex flex-col justify-between hover:border-yellow-400/40 transition-all">
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-neutral-400">Pack Titular</p>
-                            <p class="text-4xl sport-font text-white mt-1">$245.000 <span class="text-base text-neutral-400">COP</span></p>
-                            <p class="text-xs text-emerald-400 font-semibold mt-0.5">Ahorras ~$30.000 COP</p>
-                            <ul class="mt-4 space-y-2 text-xs text-neutral-300 border-t border-neutral-800 pt-4">
-                                <li>• Sesión con luces (8 fotos editadas)</li>
-                                <li>• 1 Retablo impreso <strong>30 × 45 cm</strong></li>
-                                <li>• 50% anticipo / 50% al recibir</li>
-                            </ul>
-                        </div>
-                        <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero reservar el *Pack Titular ($245.000 COP)* (Sesión con luces + Retablo 30x45 cm).')"
-                                class="mt-5 w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black text-white border border-neutral-700 hover:border-yellow-400 font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all">
-                            Reservar Pack Titular
-                        </button>
-                    </div>
-
-                    <div class="relative bg-gradient-to-b from-yellow-400/10 to-neutral-950 border-2 border-yellow-400 rounded-2xl p-6 flex flex-col justify-between shadow-[0_0_30px_rgba(250,204,21,0.12)]">
-                        <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-yellow-400 text-black text-[10px] font-extrabold uppercase tracking-widest px-3 py-0.5 rounded-full whitespace-nowrap">
-                            ⭐ El Más Vendido
-                        </span>
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-yellow-400">Pack Leyenda</p>
-                            <p class="text-4xl sport-font text-white mt-1">$310.000 <span class="text-base text-neutral-300">COP</span></p>
-                            <p class="text-xs text-emerald-400 font-semibold mt-0.5">Ahorras ~$40.000 COP + Envío gratis</p>
-                            <ul class="mt-4 space-y-2 text-xs text-neutral-200 border-t border-yellow-400/30 pt-4">
-                                <li>• Sesión con luces (10 fotos editadas)</li>
-                                <li>• 1 Retablo impreso <strong>40 × 60 cm</strong></li>
-                                <li>• <strong>Envío incluido en Bogotá</strong></li>
-                                <li>• 50% anticipo / 50% al recibir</li>
-                            </ul>
-                        </div>
-                        <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero reservar el *Pack Leyenda ($310.000 COP)* (Sesión con luces + Retablo 40x60 cm + envío gratis en Bogotá).')"
-                                class="mt-5 w-full bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg">
-                            Reservar Pack Leyenda
-                        </button>
-                    </div>
-
-                    <div class="bg-neutral-950/90 border border-neutral-800 rounded-2xl p-6 flex flex-col justify-between hover:border-yellow-400/40 transition-all">
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-widest text-neutral-400">Pack MVP Gran Formato</p>
-                            <p class="text-4xl sport-font text-white mt-1">$390.000 <span class="text-base text-neutral-400">COP</span></p>
-                            <p class="text-xs text-emerald-400 font-semibold mt-0.5">Ahorras ~$60.000 COP + Envío gratis</p>
-                            <ul class="mt-4 space-y-2 text-xs text-neutral-300 border-t border-neutral-800 pt-4">
-                                <li>• Sesión con luces (12 fotos editadas)</li>
-                                <li>• 1 Retablo impreso <strong>60 × 90 cm</strong></li>
-                                <li>• <strong>Envío incluido en Bogotá</strong></li>
-                                <li>• 50% anticipo / 50% al recibir</li>
-                            </ul>
-                        </div>
-                        <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero reservar el *Pack MVP Gran Formato ($390.000 COP)* (Sesión con luces + Retablo 60x90 cm + envío gratis en Bogotá).')"
-                                class="mt-5 w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black text-white border border-neutral-700 hover:border-yellow-400 font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all">
-                            Reservar Pack MVP
-                        </button>
-                    </div>
+                    <button onclick="openWhatsAppInquiry('Hola TuPlay, quiero agendar una Sesión Fotográfica Especial con Luces.')" class="mt-6 w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black text-white border border-neutral-700 hover:border-yellow-400 font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm"><span>📲 Agendar Sesión por WhatsApp</span></button>
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- ========================================== -->
-    <!-- VISTA 2: PANEL ADMINISTRADOR (#admin)      -->
-    <!-- ========================================== -->
+    <!-- VISTA 2: PANEL ADMINISTRADOR (#admin) -->
     <main id="view-admin" class="relative z-10 hidden flex-grow max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
 
         <div id="admin-login-box" class="max-w-md mx-auto bg-neutral-950 border border-neutral-800 rounded-2xl p-8 shadow-2xl mt-10">
@@ -508,27 +401,31 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-neutral-950 p-6 rounded-2xl border border-neutral-800">
                 <div>
                     <h1 class="text-3xl sport-font text-white">Centro de Mando <span class="text-yellow-400">TuPlay</span></h1>
-                    <p class="text-neutral-400 text-sm">Sube sesiones masivas, ajusta precios en COP y gestiona tus galerías.</p>
+                    <p class="text-neutral-400 text-sm">Arrastra fotos: la IA detecta rostros y el deporte automáticamente.</p>
                 </div>
-                <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 rounded-lg text-sm font-medium transition-colors">
-                    Cerrar Sesión
-                </button>
+                <div class="flex items-center gap-3">
+                    <span id="ai-status-badge" class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-400">
+                        ⏳ IA en espera...
+                    </span>
+                    <button onclick="logoutAdmin()" class="px-4 py-2 bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 rounded-lg text-sm font-medium transition-colors">
+                        Cerrar Sesión
+                    </button>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div class="lg:col-span-2 bg-neutral-950 border border-neutral-800 rounded-2xl p-6">
                     <h2 class="text-2xl sport-font text-white mb-4 flex items-center gap-2">
                         <span class="w-2 h-6 bg-yellow-400 rounded-full"></span>
-                        Subida Masiva por Sesión / Paquete
+                        Subida Masiva Inteligente (Drag & Drop + IA)
                     </h2>
                     <form id="upload-form" class="space-y-5">
-                        <!-- ZONA DRAG & DROP + CLICK -->
                         <div id="drop-zone" class="border-2 border-dashed border-neutral-700 hover:border-yellow-400 rounded-xl p-6 text-center cursor-pointer bg-black/60 transition-all duration-200 relative" onclick="document.getElementById('file-input').click()">
                             <input type="file" id="file-input" accept="image/*" multiple class="hidden">
                             <div id="upload-placeholder" class="pointer-events-none">
                                 <svg class="w-12 h-12 text-neutral-500 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                                 <p class="text-sm text-neutral-200 font-semibold">Arrastra tus fotos aquí o haz clic para seleccionar</p>
-                                <p class="text-xs text-neutral-500 mt-1">Soporta selección múltiple de toda la sesión a la vez.</p>
+                                <p class="text-xs text-neutral-500 mt-1">La IA escaneará caras y detectará el deporte al subirlas.</p>
                             </div>
                             <div id="preview-grid" class="hidden grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-64 overflow-y-auto p-1"></div>
                             <p id="selected-count-badge" class="hidden text-xs font-bold text-yellow-400 mt-3"></p>
@@ -536,14 +433,19 @@
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Deportista / Equipo / Evento *</label>
+                                <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Álbum / Equipo / Evento *</label>
                                 <input type="text" id="photo-athlete" required placeholder="Ej: Fútbol Tarde Domingo" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Deporte / Etiquetas</label>
-                                <input type="text" id="photo-tags" placeholder="Fútbol, Atletismo, Ciclismo..." class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none">
+                                <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Deporte / Etiquetas (Auto IA si lo dejas vacío)</label>
+                                <input type="text" id="photo-tags" placeholder="Se detectará automáticamente..." class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white focus:border-yellow-400 focus:outline-none">
                             </div>
                         </div>
+
+                        <label class="flex items-center gap-2.5 text-xs text-neutral-300 bg-black/70 border border-neutral-800 rounded-xl px-4 py-2.5 cursor-pointer">
+                            <input type="checkbox" id="toggle-ai-scan" checked class="accent-yellow-400 w-4 h-4">
+                            <span>Activar <strong class="text-yellow-400">IA automática</strong> (reconocimiento facial “¿Cuál eres tú?” + detector de deporte)</span>
+                        </label>
 
                         <div id="upload-progress-container" class="hidden space-y-2 bg-black p-4 rounded-xl border border-neutral-800">
                             <div class="flex justify-between text-xs font-semibold">
@@ -556,7 +458,7 @@
                         </div>
 
                         <button type="submit" id="btn-upload" class="w-full bg-yellow-400 hover:bg-yellow-300 disabled:opacity-50 text-black font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg">
-                            <span>Procesar y Publicar Fotos</span>
+                            <span>Analizar con IA y Publicar Fotos</span>
                         </button>
                     </form>
 
@@ -585,7 +487,6 @@
                             <div>
                                 <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Precio Combo 3 Fotos (COP $)</label>
                                 <input type="number" id="setting-combo3" required min="1000" step="500" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-yellow-400 font-bold text-lg focus:border-yellow-400 focus:outline-none">
-                                <p class="text-[11px] text-neutral-500 mt-1">Se aplica automáticamente cada 3 fotos en el carrito.</p>
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Días antes de Borrado Automático</label>
@@ -630,14 +531,12 @@
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         </div>
-
         <div id="combo-upsell-bar" class="hidden px-6 py-3 bg-black border-b border-neutral-800">
             <p id="combo-upsell-text" class="text-xs font-medium text-neutral-300 mb-1.5"></p>
             <div class="w-full h-1.5 bg-neutral-800 rounded-full overflow-hidden">
                 <div id="combo-upsell-fill" class="h-full bg-yellow-400 transition-all duration-300" style="width: 0%"></div>
             </div>
         </div>
-
         <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-4"></div>
         <div class="p-6 pb-20 border-t border-neutral-800 bg-black/95 space-y-3">
             <div id="cart-discount-row" class="hidden flex justify-between items-center text-xs font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/50 px-3 py-2 rounded-lg">
@@ -667,26 +566,39 @@
     <!-- Toast Notification -->
     <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 bg-neutral-950/95 backdrop-blur border border-yellow-400 text-white px-6 py-3.5 rounded-2xl shadow-2xl transform -translate-y-40 opacity-0 transition-all duration-300 z-[60] text-sm font-semibold text-center max-w-[90vw]"></div>
 
-    <!-- Visor Lightbox Pantalla Completa -->
+    <!-- Visor Lightbox Pantalla Completa + "¿Cuál eres tú?" -->
     <div id="lightbox-modal" class="fixed inset-0 z-[70] hidden bg-black/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6">
-        <div class="flex justify-between items-center max-w-6xl mx-auto w-full">
+        <div class="flex justify-between items-center max-w-6xl mx-auto w-full gap-2">
             <div>
                 <h3 id="lightbox-title" class="text-2xl sport-font text-white leading-none"></h3>
-                <p id="lightbox-price" class="text-yellow-400 text-sm font-bold"></p>
+                <p id="lightbox-price" class="text-yellow-400 text-xs sm:text-sm font-bold"></p>
             </div>
-            <button onclick="closeLightbox()" class="bg-neutral-800/80 hover:bg-neutral-700 text-white p-2.5 rounded-xl transition-colors">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </button>
+            <div class="flex items-center gap-2">
+                <button id="btn-find-me" onclick="toggleFaceOverlay()" class="hidden bg-yellow-400/15 hover:bg-yellow-400 text-yellow-400 hover:text-black border border-yellow-400/50 text-xs font-extrabold px-3 py-2 rounded-xl transition-all whitespace-nowrap">
+                    🎯 ¿Cuál eres tú?
+                </button>
+                <button onclick="closeLightbox()" class="bg-neutral-800/80 hover:bg-neutral-700 text-white p-2.5 rounded-xl transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
         </div>
 
-        <div class="relative flex-grow flex items-center justify-center my-4 overflow-hidden select-none">
-            <button onclick="stepLightbox(-1)" class="hidden sm:flex absolute left-2 z-20 w-11 h-11 rounded-full bg-black/70 border border-neutral-700 hover:border-yellow-400 text-white items-center justify-center transition-colors">‹</button>
-            <img id="lightbox-img" src="" class="max-h-[72vh] max-w-full object-contain rounded-xl shadow-2xl pointer-events-none" draggable="false">
-            <div class="absolute inset-0 z-10 live-watermark-mesh" oncontextmenu="return false;"></div>
-            <button onclick="stepLightbox(1)" class="hidden sm:flex absolute right-2 z-20 w-11 h-11 rounded-full bg-black/70 border border-neutral-700 hover:border-yellow-400 text-white items-center justify-center transition-colors">›</button>
+        <p id="face-prompt-hint" class="hidden text-center text-xs font-bold text-yellow-300 bg-yellow-400/10 border border-yellow-400/30 rounded-full px-4 py-1 mx-auto mt-2">
+            👆 Toca el recuadro de tu cara para buscar todas tus fotos en este álbum
+        </p>
+
+        <div class="relative flex-grow flex items-center justify-center my-3 overflow-hidden select-none">
+            <button onclick="stepLightbox(-1)" class="hidden sm:flex absolute left-2 z-30 w-11 h-11 rounded-full bg-black/70 border border-neutral-700 hover:border-yellow-400 text-white items-center justify-center transition-colors">‹</button>
+            <!-- Wrapper exacto alrededor de la imagen para posicionar los cuadritos de caras -->
+            <div id="lightbox-img-wrapper" class="relative inline-block max-h-[70vh] max-w-full">
+                <img id="lightbox-img" src="" class="max-h-[70vh] max-w-full object-contain rounded-xl shadow-2xl pointer-events-none block" draggable="false">
+                <div class="absolute inset-0 z-10 live-watermark-mesh rounded-xl" oncontextmenu="return false;"></div>
+                <div id="face-boxes-layer" class="absolute inset-0 z-20 hidden"></div>
+            </div>
+            <button onclick="stepLightbox(1)" class="hidden sm:flex absolute right-2 z-30 w-11 h-11 rounded-full bg-black/70 border border-neutral-700 hover:border-yellow-400 text-white items-center justify-center transition-colors">›</button>
         </div>
 
-        <div class="max-w-md mx-auto w-full pb-12 sm:pb-4 space-y-2">
+        <div class="max-w-md mx-auto w-full pb-10 sm:pb-2 space-y-2">
             <div class="flex sm:hidden justify-between gap-2">
                 <button onclick="stepLightbox(-1)" class="flex-1 py-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 text-xs font-bold">← Anterior</button>
                 <button onclick="stepLightbox(1)" class="flex-1 py-2 rounded-lg bg-neutral-900 border border-neutral-700 text-neutral-300 text-xs font-bold">Siguiente →</button>
@@ -712,8 +624,7 @@
         };
 
         function openWhatsAppInquiry(message) {
-            const url = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-            window.open(url, '_blank');
+            window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, '_blank');
         }
 
         let supabaseClient = null;
@@ -733,9 +644,7 @@
                     s3ForcePathStyle: true
                 });
             }
-        } catch (e) {
-            console.error("Error inicializando clientes:", e);
-        }
+        } catch (e) { console.error("Error inicializando clientes:", e); }
 
         let photos = [];
         let cart = [];
@@ -745,11 +654,174 @@
         let selectedFiles = [];
         let currentOpenAlbum = null;
         let currentLightboxPhotoId = null;
+        let activeFaceFilterIds = null;
+
+        // Estado de modelos IA
+        let faceModelsLoaded = false;
+        let sportModel = null;
+        const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
 
         const formatCOP = (amount) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(amount);
 
         // ==========================================
-        // DISOLVENCIA AUTOMÁTICA DEL BANNER HERO
+        // MOTOR IA: ROSTROS + DETECTOR DE DEPORTE
+        // ==========================================
+        async function ensureAIModelsLoaded() {
+            const badge = document.getElementById('ai-status-badge');
+            if (faceModelsLoaded && sportModel) return true;
+            try {
+                if (badge) badge.textContent = '⏳ Cargando modelos IA...';
+                if (!faceModelsLoaded && window.faceapi) {
+                    await Promise.all([
+                        faceapi.nets.ssdMobilenetv1.loadFromUri(FACE_MODEL_URL),
+                        faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODEL_URL),
+                        faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)
+                    ]);
+                    faceModelsLoaded = true;
+                }
+                if (!sportModel && window.mobilenet) {
+                    sportModel = await mobilenet.load({ version: 2, alpha: 0.5 });
+                }
+                if (badge) {
+                    badge.textContent = '✅ IA Lista (Rostros + Deporte)';
+                    badge.className = 'text-[11px] font-bold px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-700/60 text-emerald-400';
+                }
+                return true;
+            } catch (err) {
+                console.error('Error cargando IA:', err);
+                if (badge) badge.textContent = '⚠️ IA no disponible';
+                return false;
+            }
+        }
+
+        function mapPredictionsToSport(predictions) {
+            if (!predictions || !predictions.length) return '';
+            const text = predictions.map(p => p.className.toLowerCase()).join(' ');
+            if (/soccer|football|goalkeeper|cleat|jersey|pitch/.test(text)) return 'Fútbol';
+            if (/bicycle|bike|mountain bike|cycl|helmet|unicycle/.test(text)) return 'Ciclismo';
+            if (/basketball|hoop|court/.test(text)) return 'Baloncesto';
+            if (/running|marathon|track|sneaker|shoe|sprint/.test(text)) return 'Atletismo';
+            return '';
+        }
+
+        function fileToImageElement(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = reject;
+                img.src = url;
+            });
+        }
+
+        async function analyzePhotoWithAI(file) {
+            const img = await fileToImageElement(file);
+            let faces = [];
+            let detectedSport = '';
+
+            try {
+                if (faceModelsLoaded && window.faceapi) {
+                    const detections = await faceapi
+                        .detectAllFaces(img, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.45 }))
+                        .withFaceLandmarks()
+                        .withFaceDescriptors();
+
+                    faces = detections.map(d => ({
+                        // Guardamos caja en porcentaje (0 a 1) para que encaje perfecto en cualquier pantalla
+                        box: {
+                            x: d.detection.box.x / img.naturalWidth,
+                            y: d.detection.box.y / img.naturalHeight,
+                            w: d.detection.box.width / img.naturalWidth,
+                            h: d.detection.box.height / img.naturalHeight
+                        },
+                        descriptor: Array.from(d.descriptor).map(n => Math.round(n * 10000) / 10000)
+                    }));
+                }
+            } catch (e) { console.warn('Error detectando rostros:', e); }
+
+            try {
+                if (sportModel) {
+                    const preds = await sportModel.classify(img);
+                    detectedSport = mapPredictionsToSport(preds);
+                }
+            } catch (e) { console.warn('Error detectando deporte:', e); }
+
+            return { faces, detectedSport };
+        }
+
+        function euclideanDistance(a, b) {
+            let sum = 0;
+            for (let i = 0; i < a.length; i++) {
+                const diff = a[i] - b[i];
+                sum += diff * diff;
+            }
+            return Math.sqrt(sum);
+        }
+
+        function toggleFaceOverlay() {
+            const layer = document.getElementById('face-boxes-layer');
+            const hint = document.getElementById('face-prompt-hint');
+            if (!layer.classList.contains('hidden')) {
+                layer.classList.add('hidden');
+                hint.classList.add('hidden');
+                return;
+            }
+
+            const photo = photos.find(p => p.id === currentLightboxPhotoId);
+            if (!photo || !Array.isArray(photo.face_data) || photo.face_data.length === 0) {
+                showToast("ℹ️ Esta foto no tiene rostros detectados.");
+                return;
+            }
+
+            layer.innerHTML = '';
+            photo.face_data.forEach((face, idx) => {
+                const box = document.createElement('button');
+                box.type = 'button';
+                box.className = 'face-box';
+                box.title = `Buscar persona ${idx + 1}`;
+                box.style.left = `${face.box.x * 100}%`;
+                box.style.top = `${face.box.y * 100}%`;
+                box.style.width = `${face.box.w * 100}%`;
+                box.style.height = `${face.box.h * 100}%`;
+                box.onclick = (e) => {
+                    e.stopPropagation();
+                    findMatchingPhotosInAlbum(face.descriptor);
+                };
+                layer.appendChild(box);
+            });
+
+            layer.classList.remove('hidden');
+            hint.classList.remove('hidden');
+        }
+
+        function findMatchingPhotosInAlbum(targetDescriptor) {
+            if (!currentOpenAlbum || !targetDescriptor) return;
+            const THRESHOLD = 0.56; // Sensibilidad óptima para fotografía deportiva
+            const albumPhotos = photos.filter(p => p.athlete_name.trim() === currentOpenAlbum);
+
+            const matchedIds = albumPhotos.filter(photo => {
+                if (!Array.isArray(photo.face_data) || photo.face_data.length === 0) return false;
+                return photo.face_data.some(f => f.descriptor && euclideanDistance(f.descriptor, targetDescriptor) < THRESHOLD);
+            }).map(p => p.id);
+
+            activeFaceFilterIds = matchedIds.length > 0 ? matchedIds : [];
+            closeLightbox();
+            openAlbum(currentOpenAlbum);
+
+            if (matchedIds.length > 0) {
+                showToast(`🎯 ¡Encontramos ${matchedIds.length} ${matchedIds.length === 1 ? 'foto' : 'fotos'} donde apareces!`);
+            } else {
+                showToast("😅 No encontramos otras coincidencias en este álbum.");
+            }
+        }
+
+        function clearFaceFilter() {
+            activeFaceFilterIds = null;
+            if (currentOpenAlbum) openAlbum(currentOpenAlbum);
+        }
+
+        // ==========================================
+        // BANNER + PARTÍCULAS
         // ==========================================
         function initHeroSlideshow() {
             const slides = document.querySelectorAll('.hero-slide');
@@ -762,31 +834,21 @@
             }, 3800);
         }
 
-        // ==========================================
-        // PARTÍCULAS SUTILES EN LA BARRA DEL BUSCADOR
-        // ==========================================
         function initHeroParticles() {
             const canvas = document.getElementById('hero-particles');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             let w, h, particles = [];
 
-            function resize() {
-                w = canvas.width = canvas.offsetWidth;
-                h = canvas.height = canvas.offsetHeight;
-            }
+            function resize() { w = canvas.width = canvas.offsetWidth; h = canvas.height = canvas.offsetHeight; }
             window.addEventListener('resize', resize);
             resize();
 
-            const count = 28;
-            for (let i = 0; i < count; i++) {
+            for (let i = 0; i < 28; i++) {
                 particles.push({
-                    x: Math.random() * w,
-                    y: Math.random() * h,
-                    vx: (Math.random() - 0.5) * 0.35,
-                    vy: (Math.random() - 0.5) * 0.35,
-                    r: Math.random() * 1.4 + 0.5,
-                    yellow: Math.random() > 0.65
+                    x: Math.random() * w, y: Math.random() * h,
+                    vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
+                    r: Math.random() * 1.4 + 0.5, yellow: Math.random() > 0.65
                 });
             }
 
@@ -794,29 +856,20 @@
                 ctx.clearRect(0, 0, w, h);
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
-                    p.x += p.vx;
-                    p.y += p.vy;
+                    p.x += p.vx; p.y += p.vy;
                     if (p.x < 0 || p.x > w) p.vx *= -1;
                     if (p.y < 0 || p.y > h) p.vy *= -1;
-
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
                     ctx.fillStyle = p.yellow ? 'rgba(250, 204, 21, 0.75)' : 'rgba(255, 255, 255, 0.45)';
                     ctx.fill();
-
                     for (let j = i + 1; j < particles.length; j++) {
                         const q = particles[j];
                         const dist = Math.hypot(p.x - q.x, p.y - q.y);
                         if (dist < 85) {
-                            ctx.beginPath();
-                            ctx.moveTo(p.x, p.y);
-                            ctx.lineTo(q.x, q.y);
+                            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
                             const alpha = (1 - dist / 85) * 0.14;
-                            ctx.strokeStyle = (p.yellow || q.yellow)
-                                ? `rgba(250, 204, 21, ${alpha})`
-                                : `rgba(255, 255, 255, ${alpha})`;
-                            ctx.lineWidth = 0.6;
-                            ctx.stroke();
+                            ctx.strokeStyle = (p.yellow || q.yellow) ? `rgba(250, 204, 21, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
+                            ctx.lineWidth = 0.6; ctx.stroke();
                         }
                     }
                 }
@@ -852,6 +905,8 @@
             if (lightbox && !lightbox.classList.contains('hidden')) {
                 lightbox.classList.add('hidden');
                 document.getElementById('lightbox-img').src = '';
+                document.getElementById('face-boxes-layer').classList.add('hidden');
+                document.getElementById('face-prompt-hint').classList.add('hidden');
                 return;
             }
             if (currentOpenAlbum) closeAlbum(true);
@@ -921,11 +976,9 @@
                 photoPriceCOP = settings.photo_price_cop || 10000;
                 combo3PriceCOP = settings.combo_3_price_cop || 25000;
                 expireDays = settings.expire_days || 7;
-
                 document.getElementById('setting-price').value = photoPriceCOP;
                 document.getElementById('setting-combo3').value = combo3PriceCOP;
                 document.getElementById('setting-expire-days').value = expireDays;
-
                 if (settings.promo_text) {
                     document.getElementById('setting-promo').value = settings.promo_text;
                     document.getElementById('promo-text').textContent = settings.promo_text;
@@ -939,7 +992,6 @@
             const { data, error } = await supabaseClient.from('photos').select('*').order('created_at', { ascending: false });
             document.getElementById('store-loader').classList.add('hidden');
             if (error) { console.error("Error cargando fotos:", error); return; }
-
             photos = (data || []).filter(p => !getExpirationText(p.created_at).expired);
             if (currentOpenAlbum) openAlbum(currentOpenAlbum);
             else renderGallery(document.getElementById('search-input').value || '');
@@ -952,6 +1004,7 @@
             const empty = document.getElementById('empty-gallery');
 
             currentOpenAlbum = null;
+            activeFaceFilterIds = null;
             albumDetail.classList.add('hidden');
             grid.innerHTML = '';
 
@@ -972,9 +1025,7 @@
             const albumsMap = {};
             filtered.forEach(photo => {
                 const key = photo.athlete_name.trim();
-                if (!albumsMap[key]) {
-                    albumsMap[key] = { name: key, photos: [], tags: photo.tags || '', newestDate: photo.created_at };
-                }
+                if (!albumsMap[key]) albumsMap[key] = { name: key, photos: [], tags: photo.tags || '', newestDate: photo.created_at };
                 albumsMap[key].photos.push(photo);
             });
 
@@ -987,20 +1038,9 @@
                 if (count === 1) {
                     coverHtml = `<img src="${album.photos[0].preview_url}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" draggable="false">`;
                 } else if (count === 2) {
-                    coverHtml = `
-                        <div class="grid grid-cols-2 gap-0.5 w-full h-full">
-                            <img src="${album.photos[0].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
-                            <img src="${album.photos[1].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
-                        </div>`;
+                    coverHtml = `<div class="grid grid-cols-2 gap-0.5 w-full h-full"><img src="${album.photos[0].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false"><img src="${album.photos[1].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false"></div>`;
                 } else {
-                    coverHtml = `
-                        <div class="grid grid-cols-3 gap-0.5 w-full h-full">
-                            <img src="${album.photos[0].preview_url}" class="col-span-2 w-full h-full object-cover pointer-events-none" draggable="false">
-                            <div class="grid grid-rows-2 gap-0.5 h-full">
-                                <img src="${album.photos[1].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
-                                <img src="${album.photos[2].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false">
-                            </div>
-                        </div>`;
+                    coverHtml = `<div class="grid grid-cols-3 gap-0.5 w-full h-full"><img src="${album.photos[0].preview_url}" class="col-span-2 w-full h-full object-cover pointer-events-none" draggable="false"><div class="grid grid-rows-2 gap-0.5 h-full"><img src="${album.photos[1].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false"><img src="${album.photos[2].preview_url}" class="w-full h-full object-cover pointer-events-none" draggable="false"></div></div>`;
                 }
 
                 const card = document.createElement('div');
@@ -1010,21 +1050,13 @@
                     <div class="relative pt-[68%] bg-black overflow-hidden">
                         <div class="absolute inset-0">${coverHtml}</div>
                         <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/30 z-10" oncontextmenu="return false;"></div>
-                        <div class="absolute top-3 left-3 z-20 bg-red-950/90 backdrop-blur text-red-300 font-semibold text-[11px] px-2.5 py-1 rounded-lg border border-red-500/40">
-                            ⏳ ${expInfo.label}
-                        </div>
-                        <div class="absolute top-3 right-3 z-20 bg-black/85 backdrop-blur text-white font-bold text-xs px-3 py-1 rounded-lg border border-neutral-700 flex items-center gap-1.5">
-                            📁 ${count} ${count === 1 ? 'foto' : 'fotos'}
-                        </div>
-                        <div class="absolute bottom-3 left-4 right-4 z-20 flex justify-between items-end">
-                            <h3 class="text-2xl sm:text-3xl sport-font text-white leading-none drop-shadow">${album.name}</h3>
-                        </div>
+                        <div class="absolute top-3 left-3 z-20 bg-red-950/90 backdrop-blur text-red-300 font-semibold text-[11px] px-2.5 py-1 rounded-lg border border-red-500/40">⏳ ${expInfo.label}</div>
+                        <div class="absolute top-3 right-3 z-20 bg-black/85 backdrop-blur text-white font-bold text-xs px-3 py-1 rounded-lg border border-neutral-700 flex items-center gap-1.5">📁 ${count} ${count === 1 ? 'foto' : 'fotos'}</div>
+                        <div class="absolute bottom-3 left-4 right-4 z-20 flex justify-between items-end"><h3 class="text-2xl sm:text-3xl sport-font text-white leading-none drop-shadow">${album.name}</h3></div>
                     </div>
                     <div class="p-4 flex items-center justify-between gap-2 bg-neutral-950">
                         <div class="flex flex-wrap gap-1 overflow-hidden">${tagsHtml}</div>
-                        <span class="text-xs font-bold text-yellow-400 group-hover:translate-x-1 transition-transform whitespace-nowrap">
-                            Ver Galería →
-                        </span>
+                        <span class="text-xs font-bold text-yellow-400 group-hover:translate-x-1 transition-transform whitespace-nowrap">Ver Galería →</span>
                     </div>
                 `;
                 grid.appendChild(card);
@@ -1037,33 +1069,43 @@
             const albumDetail = document.getElementById('album-detail-view');
             const albumGrid = document.getElementById('album-photos-grid');
             const empty = document.getElementById('empty-gallery');
+            const clearBtn = document.getElementById('btn-clear-face-filter');
 
-            const albumPhotos = photos.filter(p => p.athlete_name.trim() === albumName);
+            let albumPhotos = photos.filter(p => p.athlete_name.trim() === albumName);
             if (albumPhotos.length === 0) { closeAlbum(); return; }
+
+            if (activeFaceFilterIds !== null) {
+                albumPhotos = albumPhotos.filter(p => activeFaceFilterIds.includes(p.id));
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
 
             grid.classList.add('hidden');
             empty.classList.add('hidden');
             albumDetail.classList.remove('hidden');
 
-            const expInfo = getExpirationText(albumPhotos[0].created_at);
+            const expInfo = getExpirationText(albumPhotos[0]?.created_at || Date.now());
             document.getElementById('album-detail-title').textContent = albumName;
-            document.getElementById('album-detail-meta').textContent = `${albumPhotos.length} ${albumPhotos.length === 1 ? 'fotografía disponible' : 'fotografías disponibles'} • Toca una foto para ampliarla`;
+            document.getElementById('album-detail-meta').textContent = `${albumPhotos.length} ${albumPhotos.length === 1 ? 'fotografía' : 'fotografías'} • Toca una foto para ampliarla y usar “¿Cuál eres tú?”`;
             document.getElementById('album-detail-badge').textContent = `⏳ ${expInfo.label}`;
 
             albumGrid.innerHTML = '';
             albumPhotos.forEach(photo => {
+                const faceCount = Array.isArray(photo.face_data) ? photo.face_data.length : 0;
+                const faceBadge = faceCount > 0 ? `<div class="absolute top-3 left-3 z-20 bg-yellow-400/90 text-black font-extrabold text-[10px] px-2 py-0.5 rounded-full">🎯 ${faceCount} ${faceCount === 1 ? 'rostro' : 'rostros'}</div>` : '';
+
                 const card = document.createElement('div');
                 card.className = "bg-neutral-950 border border-neutral-800 rounded-2xl overflow-hidden flex flex-col hover:border-yellow-400/60 transition-all shadow-lg group";
                 card.innerHTML = `
                     <div onclick="openLightbox('${photo.id}')" class="cursor-zoom-in relative pt-[75%] bg-black overflow-hidden">
                         <img src="${photo.preview_url}" alt="${photo.athlete_name}" class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 pointer-events-none" draggable="false">
                         <div class="absolute inset-0 z-10 live-watermark-mesh" oncontextmenu="return false;"></div>
+                        ${faceBadge}
                         <div class="absolute top-3 right-3 z-20 bg-black/80 backdrop-blur text-neutral-200 p-1.5 rounded-lg border border-neutral-700/80 opacity-85 group-hover:opacity-100">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
                         </div>
-                        <div class="absolute bottom-3 right-3 z-20 bg-black/90 backdrop-blur text-yellow-400 font-bold text-sm px-3 py-1 rounded-lg border border-yellow-400/35">
-                            ${formatCOP(photoPriceCOP)}
-                        </div>
+                        <div class="absolute bottom-3 right-3 z-20 bg-black/90 backdrop-blur text-yellow-400 font-bold text-sm px-3 py-1 rounded-lg border border-yellow-400/35">${formatCOP(photoPriceCOP)}</div>
                     </div>
                     <div class="p-4 flex flex-col flex-grow">
                         <button onclick="addToCart('${photo.id}', event)" class="w-full bg-neutral-900 hover:bg-yellow-400 hover:text-black active:scale-95 text-white border border-neutral-700 hover:border-yellow-400 font-semibold py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
@@ -1088,6 +1130,7 @@
 
         function closeAlbum(skipHistory = false) {
             currentOpenAlbum = null;
+            activeFaceFilterIds = null;
             document.getElementById('search-input').value = '';
             if (!skipHistory && history.state && history.state.album) { history.back(); return; }
             renderGallery();
@@ -1102,6 +1145,15 @@
             document.getElementById('lightbox-price').textContent = `${formatCOP(photoPriceCOP)} (Alta Resolución Sin Marca de Agua)`;
             document.getElementById('lightbox-img').src = photo.preview_url;
 
+            // Resetear cuadritos de rostros al cambiar de foto
+            document.getElementById('face-boxes-layer').classList.add('hidden');
+            document.getElementById('face-prompt-hint').classList.add('hidden');
+
+            const findMeBtn = document.getElementById('btn-find-me');
+            const hasFaces = Array.isArray(photo.face_data) && photo.face_data.length > 0;
+            if (hasFaces) findMeBtn.classList.remove('hidden');
+            else findMeBtn.classList.add('hidden');
+
             const addBtn = document.getElementById('lightbox-add-btn');
             addBtn.onclick = (e) => addToCart(photo.id, e);
 
@@ -1113,7 +1165,8 @@
 
         function stepLightbox(direction) {
             if (!currentOpenAlbum || !currentLightboxPhotoId) return;
-            const albumPhotos = photos.filter(p => p.athlete_name.trim() === currentOpenAlbum);
+            let albumPhotos = photos.filter(p => p.athlete_name.trim() === currentOpenAlbum);
+            if (activeFaceFilterIds !== null) albumPhotos = albumPhotos.filter(p => activeFaceFilterIds.includes(p.id));
             const idx = albumPhotos.findIndex(p => p.id === currentLightboxPhotoId);
             if (idx === -1) return;
             const nextIdx = (idx + direction + albumPhotos.length) % albumPhotos.length;
@@ -1124,19 +1177,18 @@
             if (history.state && history.state.lightbox) { history.back(); return; }
             document.getElementById('lightbox-modal').classList.add('hidden');
             document.getElementById('lightbox-img').src = '';
+            document.getElementById('face-boxes-layer').classList.add('hidden');
+            document.getElementById('face-prompt-hint').classList.add('hidden');
         }
 
         document.getElementById('search-input').addEventListener('input', (e) => renderGallery(e.target.value));
 
         // ==========================================
-        // PANEL ADMIN + DRAG & DROP
+        // PANEL ADMIN + DRAG & DROP + SUBIDA IA
         // ==========================================
         function handleSelectedFiles(fileList) {
             const images = Array.from(fileList).filter(f => f.type.startsWith('image/'));
-            if (images.length === 0) {
-                showToast("⚠️ Arrastra solo archivos de imagen (JPG, PNG, etc.)");
-                return;
-            }
+            if (images.length === 0) { showToast("⚠️ Arrastra solo archivos de imagen (JPG, PNG, etc.)"); return; }
             selectedFiles = images;
             const grid = document.getElementById('preview-grid');
             const placeholder = document.getElementById('upload-placeholder');
@@ -1163,28 +1215,14 @@
         function initDragAndDrop() {
             const dropZone = document.getElementById('drop-zone');
             if (!dropZone) return;
-
             ['dragenter', 'dragover'].forEach(evtName => {
-                dropZone.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropZone.classList.add('dropzone-active');
-                });
+                dropZone.addEventListener(evtName, (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.add('dropzone-active'); });
             });
-
             ['dragleave', 'drop'].forEach(evtName => {
-                dropZone.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropZone.classList.remove('dropzone-active');
-                });
+                dropZone.addEventListener(evtName, (e) => { e.preventDefault(); e.stopPropagation(); dropZone.classList.remove('dropzone-active'); });
             });
-
             dropZone.addEventListener('drop', (e) => {
-                const dt = e.dataTransfer;
-                if (dt && dt.files && dt.files.length > 0) {
-                    handleSelectedFiles(dt.files);
-                }
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) handleSelectedFiles(e.dataTransfer.files);
             });
         }
 
@@ -1199,6 +1237,7 @@
                 document.getElementById('admin-login-box').classList.add('hidden');
                 document.getElementById('admin-dashboard').classList.remove('hidden');
                 renderAdminPhotos();
+                ensureAIModelsLoaded(); // Precarga IA en segundo plano apenas entras al panel
             } else {
                 document.getElementById('admin-login-box').classList.remove('hidden');
                 document.getElementById('admin-dashboard').classList.add('hidden');
@@ -1242,15 +1281,15 @@
                 return;
             }
             photos.forEach(photo => {
+                const faceCount = Array.isArray(photo.face_data) ? photo.face_data.length : 0;
                 const item = document.createElement('div');
                 item.className = "bg-black border border-neutral-800 rounded-xl overflow-hidden flex flex-col";
                 item.innerHTML = `
                     <img src="${photo.preview_url}" class="w-full h-24 object-cover">
-                    <div class="p-2 flex flex-col gap-1.5">
+                    <div class="p-2 flex flex-col gap-1">
                         <p class="text-xs text-neutral-300 font-medium truncate" title="${photo.athlete_name}">${photo.athlete_name}</p>
-                        <button type="button" onclick="deleteSinglePhoto('${photo.id}')" class="w-full bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/50 text-[11px] font-semibold py-1 rounded-lg transition-colors">
-                            🗑️ Borrar
-                        </button>
+                        <p class="text-[10px] text-yellow-400/90 font-semibold">${faceCount > 0 ? `🎯 ${faceCount} ${faceCount === 1 ? 'rostro' : 'rostros'}` : 'Sin rostros'}</p>
+                        <button type="button" onclick="deleteSinglePhoto('${photo.id}')" class="w-full bg-red-950/60 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/50 text-[11px] font-semibold py-1 rounded-lg transition-colors">🗑️ Borrar</button>
                     </div>
                 `;
                 list.appendChild(item);
@@ -1288,7 +1327,8 @@
 
             const btn = document.getElementById('btn-upload');
             const athleteName = document.getElementById('photo-athlete').value.trim();
-            const tags = document.getElementById('photo-tags').value.trim();
+            const manualTags = document.getElementById('photo-tags').value.trim();
+            const useAI = document.getElementById('toggle-ai-scan').checked;
             const progressContainer = document.getElementById('upload-progress-container');
             const progressText = document.getElementById('upload-progress-text');
             const progressPercent = document.getElementById('upload-progress-percent');
@@ -1298,13 +1338,34 @@
             progressContainer.classList.remove('hidden');
 
             try {
+                if (useAI) {
+                    progressText.textContent = 'Preparando IA (rostros y deporte)...';
+                    await ensureAIModelsLoaded();
+                }
+
                 const total = selectedFiles.length;
+                let totalFacesFound = 0;
+
                 for (let i = 0; i < total; i++) {
                     const file = selectedFiles[i];
                     const percent = Math.round((i / total) * 100);
-                    progressText.textContent = `Procesando foto ${i + 1} de ${total}...`;
+                    progressText.textContent = useAI
+                        ? `Analizando IA y subiendo foto ${i + 1} de ${total}...`
+                        : `Subiendo foto ${i + 1} de ${total}...`;
                     progressPercent.textContent = `${percent}%`;
                     progressBar.style.width = `${percent}%`;
+
+                    let faceData = [];
+                    let finalTags = manualTags;
+
+                    if (useAI) {
+                        const { faces, detectedSport } = await analyzePhotoWithAI(file);
+                        faceData = faces;
+                        totalFacesFound += faces.length;
+                        if (detectedSport && !finalTags.toLowerCase().includes(detectedSport.toLowerCase())) {
+                            finalTags = finalTags ? `${finalTags}, ${detectedSport}` : detectedSport;
+                        }
+                    }
 
                     const timestamp = Date.now() + i;
                     const cleanName = file.name.replace(/[^a-zA-Z0-9.]/g, '_');
@@ -1317,7 +1378,13 @@
                     await s3Client.putObject({ Bucket: CONFIG.BUCKET_PREVIEWS, Key: previewKey, Body: watermarkedBlob, ContentType: 'image/jpeg' }).promise();
 
                     const publicPreviewUrl = `${CONFIG.R2_PUBLIC_PREVIEWS_URL.replace(/\/$/, '')}/${previewKey}`;
-                    const { error } = await supabaseClient.from('photos').insert([{ athlete_name: athleteName, tags, preview_url: publicPreviewUrl, original_key: originalKey }]);
+                    const { error } = await supabaseClient.from('photos').insert([{
+                        athlete_name: athleteName,
+                        tags: finalTags,
+                        preview_url: publicPreviewUrl,
+                        original_key: originalKey,
+                        face_data: faceData
+                    }]);
                     if (error) throw error;
                 }
 
@@ -1328,7 +1395,7 @@
                 document.getElementById('selected-count-badge').classList.add('hidden');
                 document.getElementById('upload-placeholder').classList.remove('hidden');
                 selectedFiles = [];
-                showToast(`✅ ¡${total} ${total === 1 ? 'foto publicada' : 'fotos publicadas'} con éxito!`);
+                showToast(`✅ ¡${total} fotos publicadas! (${totalFacesFound} rostros detectados por IA)`);
                 await loadPhotos();
             } catch (err) {
                 console.error("Error subiendo archivos:", err);
@@ -1372,7 +1439,6 @@
                         ctx.textAlign = 'center';
                         const stepX = fontSize * 5.0;
                         const stepY = fontSize * 2.8;
-
                         let rowIdx = 0;
                         for (let y = -h; y < h * 2; y += stepY) {
                             rowIdx++;
@@ -1381,9 +1447,7 @@
                                 const posX = x + offsetX;
                                 ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
                                 ctx.fillText('TuPlay', posX + 1.5, y + 1.5);
-                                ctx.fillStyle = ((Math.abs(Math.floor(x / stepX)) + rowIdx) % 3 === 0)
-                                    ? 'rgba(250, 204, 21, 0.42)'
-                                    : 'rgba(255, 255, 255, 0.42)';
+                                ctx.fillStyle = ((Math.abs(Math.floor(x / stepX)) + rowIdx) % 3 === 0) ? 'rgba(250, 204, 21, 0.42)' : 'rgba(255, 255, 255, 0.42)';
                                 ctx.fillText('TuPlay', posX, y);
                             }
                         }
@@ -1439,24 +1503,18 @@
             await loadPhotos();
         }
 
-        // ==========================================
-        // CARRITO CON BARRA DE INCENTIVO COMBO 3X
-        // ==========================================
+        // CARRITO
         function triggerPlusOneEffect(event) {
             if (!event) return;
             const btn = event.currentTarget;
             btn.classList.remove('animate-shake'); void btn.offsetWidth; btn.classList.add('animate-shake');
             if (navigator.vibrate) navigator.vibrate(40);
-
             const cartBtn = document.getElementById('btn-cart');
             cartBtn.classList.remove('animate-cart-bounce'); void cartBtn.offsetWidth; cartBtn.classList.add('animate-cart-bounce');
-
             const rect = btn.getBoundingClientRect();
             const plusOne = document.createElement('div');
-            plusOne.className = 'plus-one-anim';
-            plusOne.textContent = '+1 📸';
-            plusOne.style.left = `${rect.left + rect.width / 2}px`;
-            plusOne.style.top = `${rect.top}px`;
+            plusOne.className = 'plus-one-anim'; plusOne.textContent = '+1 📸';
+            plusOne.style.left = `${rect.left + rect.width / 2}px`; plusOne.style.top = `${rect.top}px`;
             document.body.appendChild(plusOne);
             setTimeout(() => plusOne.remove(), 900);
         }
@@ -1466,12 +1524,10 @@
             const combosCount = Math.floor(count / 3);
             const remainderCount = count % 3;
             const finalTotal = (combosCount * combo3PriceCOP) + (remainderCount * photoPriceCOP);
-            const savings = regularTotal - finalTotal;
-            return { regularTotal, finalTotal, savings, combosCount, remainderCount };
+            return { regularTotal, finalTotal, savings: regularTotal - finalTotal, combosCount, remainderCount };
         }
 
         function toggleCart() { document.getElementById('cart-drawer').classList.toggle('translate-x-full'); }
-
         function addToCart(photoId, event) {
             const photo = photos.find(p => p.id === photoId);
             if (!photo) return;
@@ -1480,7 +1536,6 @@
             cart.push(photo);
             updateCartUI();
         }
-
         function removeFromCart(photoId) { cart = cart.filter(item => item.id !== photoId); updateCartUI(); }
 
         function updateCartUI() {
@@ -1497,8 +1552,7 @@
 
             countTitle.textContent = cart.length;
             if (cart.length > 0) {
-                badge.textContent = cart.length; badge.classList.remove('hidden'); btnCheckout.disabled = false;
-                upsellBar.classList.remove('hidden');
+                badge.textContent = cart.length; badge.classList.remove('hidden'); btnCheckout.disabled = false; upsellBar.classList.remove('hidden');
             } else {
                 badge.classList.add('hidden'); btnCheckout.disabled = true; upsellBar.classList.add('hidden');
             }
@@ -1506,9 +1560,7 @@
             itemsContainer.innerHTML = '';
             if (cart.length === 0) {
                 itemsContainer.innerHTML = `<p class="text-neutral-500 text-center py-10 text-sm">Tu carrito está vacío.</p>`;
-                discountRow.classList.add('hidden');
-                totalEl.textContent = formatCOP(0);
-                return;
+                discountRow.classList.add('hidden'); totalEl.textContent = formatCOP(0); return;
             }
 
             cart.forEach(item => {
@@ -1546,28 +1598,13 @@
             toggleCart();
             const { finalTotal, savings } = calculateCartTotals(cart.length);
             const savingsBadge = savings > 0 ? `<span class="text-xs text-emerald-400 block mt-0.5">¡Incluye descuento Combo 3x (-${formatCOP(savings)})!</span>` : '';
-
             document.getElementById('modal-body').innerHTML = `
                 <h3 class="text-3xl sport-font text-white mb-1">Finalizar Compra</h3>
-                <p class="text-neutral-400 text-sm mb-5">
-                    Total a pagar: <strong class="text-yellow-400">${formatCOP(finalTotal)}</strong> (${cart.length} fotos)
-                    ${savingsBadge}
-                </p>
+                <p class="text-neutral-400 text-sm mb-5">Total a pagar: <strong class="text-yellow-400">${formatCOP(finalTotal)}</strong> (${cart.length} fotos)${savingsBadge}</p>
                 <form onsubmit="event.preventDefault(); simulateRealOrder();" class="space-y-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Tu Nombre Completo</label>
-                        <input type="text" id="buyer-name" required placeholder="Ej: Andrés Gómez" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-yellow-400 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Correo donde recibirás las fotos sin marca de agua</label>
-                        <input type="email" id="buyer-email" required placeholder="tu@correo.com" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-yellow-400 focus:outline-none">
-                    </div>
-                    <div class="bg-black p-3 rounded-lg border border-neutral-800 text-xs text-neutral-400">
-                        💳 Próximo paso: integración oficial con <strong>Wompi / Nequi / PSE / Tarjetas</strong>. Por ahora puedes probar el registro de orden en Supabase.
-                    </div>
-                    <button type="submit" class="w-full bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold py-3 rounded-xl transition-colors">
-                        Simular Pago Aprobado
-                    </button>
+                    <div><label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Tu Nombre Completo</label><input type="text" id="buyer-name" required placeholder="Ej: Andrés Gómez" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-yellow-400 focus:outline-none"></div>
+                    <div><label class="block text-xs font-semibold text-neutral-400 uppercase mb-1">Correo donde recibirás las fotos</label><input type="email" id="buyer-email" required placeholder="tu@correo.com" class="w-full bg-black border border-neutral-700 rounded-lg px-4 py-2.5 text-white text-sm focus:border-yellow-400 focus:outline-none"></div>
+                    <button type="submit" class="w-full bg-yellow-400 hover:bg-yellow-300 text-black font-extrabold py-3 rounded-xl transition-colors">Simular Pago Aprobado</button>
                 </form>
             `;
             document.getElementById('modal-overlay').classList.remove('hidden');
@@ -1578,25 +1615,11 @@
             const email = document.getElementById('buyer-email').value;
             const { finalTotal } = calculateCartTotals(cart.length);
             const photoIds = cart.map(c => c.id);
-
             document.getElementById('modal-body').innerHTML = `<div class="py-10 text-center"><div class="loader mx-auto mb-3"></div><p class="text-neutral-300">Registrando pedido en Supabase...</p></div>`;
-
-            const { error } = await supabaseClient.from('orders').insert([{
-                customer_name: name, customer_email: email, total_cop: finalTotal, photo_ids: photoIds, status: 'paid'
-            }]);
-
+            const { error } = await supabaseClient.from('orders').insert([{ customer_name: name, customer_email: email, total_cop: finalTotal, photo_ids: photoIds, status: 'paid' }]);
             if (!error) {
                 cart = []; updateCartUI();
-                document.getElementById('modal-body').innerHTML = `
-                    <div class="text-center py-6">
-                        <div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
-                        </div>
-                        <h3 class="text-3xl sport-font text-white mb-2">¡Orden Registrada!</h3>
-                        <p class="text-neutral-400 text-sm mb-6">El pedido quedó guardado en tu tabla <code>orders</code> a nombre de <strong>${name}</strong>.</p>
-                        <button onclick="closeModal()" class="w-full bg-neutral-800 hover:bg-neutral-700 text-white py-2.5 rounded-lg font-semibold">Cerrar</button>
-                    </div>
-                `;
+                document.getElementById('modal-body').innerHTML = `<div class="text-center py-6"><div class="w-14 h-14 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg></div><h3 class="text-3xl sport-font text-white mb-2">¡Orden Registrada!</h3><p class="text-neutral-400 text-sm mb-6">El pedido quedó guardado a nombre de <strong>${name}</strong>.</p><button onclick="closeModal()" class="w-full bg-neutral-800 hover:bg-neutral-700 text-white py-2.5 rounded-lg font-semibold">Cerrar</button></div>`;
             }
         }
 
@@ -1605,7 +1628,7 @@
             const t = document.getElementById('toast');
             t.textContent = msg;
             t.classList.remove('-translate-y-40', 'opacity-0');
-            setTimeout(() => t.classList.add('-translate-y-40', 'opacity-0'), 3000);
+            setTimeout(() => t.classList.add('-translate-y-40', 'opacity-0'), 3500);
         }
 
         function initParallaxLayers() {
@@ -1618,8 +1641,7 @@
                         const scrollY = window.scrollY;
                         layers.forEach(layer => {
                             const speed = parseFloat(layer.getAttribute('data-speed')) || 0;
-                            const yOffset = -(scrollY * speed);
-                            layer.style.transform = `translate3d(0, ${yOffset}px, 0)`;
+                            layer.style.transform = `translate3d(0, ${-(scrollY * speed)}px, 0)`;
                         });
                         ticking = false;
                     });
